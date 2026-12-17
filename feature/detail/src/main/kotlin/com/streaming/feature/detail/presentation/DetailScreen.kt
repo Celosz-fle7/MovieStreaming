@@ -46,7 +46,7 @@ fun DetailScreen(
         Text(text = "Episodes", style = MaterialTheme.typography.titleLarge)
         listOf("Episode 1 - Beginning", "Episode 2 - The Signal", "Episode 3 - Crossing").forEachIndexed { i, ep ->
             OutlinedButton(onClick = { onPlay(contentId) }, modifier = Modifier.fillMaxWidth()) {
-                Text(text = ep, modifier = Modifier.align(Alignment.CenterStart))
+                Text(text = ep, modifier = Modifier.fillMaxWidth())
             }
         }
         TextButton(onClick = onBack) { Text("Back") }
