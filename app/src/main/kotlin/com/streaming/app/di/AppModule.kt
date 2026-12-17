@@ -3,7 +3,7 @@ package com.streaming.app.di
 import android.content.Context
 import com.streaming.app.AppInitializer
 import com.streaming.core.datastore.AppPreferences
-import com.streaming.core.network.ApiClient
+import com.streaming.core.network.client.ApiClient
 import com.streaming.core.security.SecurityManager
 
 object AppModule {
