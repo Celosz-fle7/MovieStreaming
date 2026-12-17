@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.components.AppButton
 import com.streaming.core.designsystem.theme.Spacing
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(onBack: () -> Unit = {}) {
     val viewModel = remember { ProfileViewModel() }

@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.theme.Spacing
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationScreen(onBack: () -> Unit = {}) {
     val viewModel = remember { NotificationViewModel() }

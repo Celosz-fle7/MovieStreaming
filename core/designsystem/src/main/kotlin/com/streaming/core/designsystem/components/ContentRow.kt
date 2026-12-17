@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.theme.Spacing
+import androidx.compose.material3.Card
 
 data class ContentItem(
     val id: String,

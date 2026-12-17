@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.components.MovieCard
+import androidx.compose.material3.Card
 
 @Composable
 fun PhoneContentGrid(items: List<String>, onItemClick: (String) -> Unit = {}) {

@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.theme.Spacing
+import androidx.compose.material3.Card
 
 @Composable
 fun MovieCard(
