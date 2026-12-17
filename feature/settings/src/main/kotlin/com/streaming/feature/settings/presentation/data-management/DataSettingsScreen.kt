@@ -37,8 +37,8 @@ fun DataSettingsScreen(onBack: () -> Unit = {}) {
                 }
             }
             SettingsSection("Downloads & Sync") {
-            var wi-fi_only_downloads by remember { mutableStateOf(true) }
-            SettingsToggleRow(title = "Wi-Fi Only Downloads", description = "Avoid mobile data usage", checked = wi-fi_only_downloads, onCheckedChange = { wi-fi_only_downloads = it })
+            var wifi_only_downloads by remember { mutableStateOf(true) }
+            SettingsToggleRow(title = "Wi-Fi Only Downloads", description = "Avoid mobile data usage", checked = wifi_only_downloads, onCheckedChange = { wifi_only_downloads = it })
             var auto_sync by remember { mutableStateOf(true) }
             SettingsToggleRow(title = "Auto Sync", description = "Sync progress across devices", checked = auto_sync, onCheckedChange = { auto_sync = it })
             var data_saver_mode by remember { mutableStateOf(false) }
