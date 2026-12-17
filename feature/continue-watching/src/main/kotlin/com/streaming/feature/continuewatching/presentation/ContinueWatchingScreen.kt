@@ -1,4 +1,4 @@
-package com.streaming.feature.continue-watching.presentation
+package com.streaming.feature.continuewatching.presentation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -7,6 +7,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.components.*
+import com.streaming.core.designsystem.theme.Spacing
 
 @Composable
 fun ContinueWatchingScreen(onOpenContent: (String) -> Unit = {}, onBack: () -> Unit = {}) {

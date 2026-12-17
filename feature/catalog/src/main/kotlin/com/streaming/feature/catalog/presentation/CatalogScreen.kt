@@ -7,6 +7,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.components.*
+import com.streaming.core.designsystem.theme.Spacing
 
 @Composable
 fun CatalogScreen(onOpenContent: (String) -> Unit = {}, onBack: () -> Unit = {}) {

@@ -1,4 +1,4 @@
-package com.streaming.feature.parental-control.presentation
+package com.streaming.feature.parentalcontrol.presentation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -7,6 +7,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.components.*
+import com.streaming.core.designsystem.theme.Spacing
 
 @Composable
 fun ParentalScreen(onOpenContent: (String) -> Unit = {}, onBack: () -> Unit = {}) {

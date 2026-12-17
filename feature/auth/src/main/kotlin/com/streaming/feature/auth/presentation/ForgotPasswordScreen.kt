@@ -3,6 +3,7 @@ package com.streaming.feature.auth.presentation
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import com.streaming.core.designsystem.components.AppButton
 import com.streaming.core.designsystem.theme.Spacing
 
