@@ -7,6 +7,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":platform:shared"))
     implementation(project(":feature:splash"))
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:auth"))

@@ -9,9 +9,15 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.streaming.feature.updatecenter.presentation.UpdateCheckPopup
+import com.streaming.platform.shared.OtpGate
 
 @Composable
 fun TvAppRoot() {
+    OtpGate { TvAppContent() }
+}
+
+@Composable
+private fun TvAppContent() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: TvRoute.HOME

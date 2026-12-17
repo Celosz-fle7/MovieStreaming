@@ -16,11 +16,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.streaming.feature.updatecenter.presentation.UpdateCheckPopup
 import com.streaming.platform.phone.components.ProviderSheet
+import com.streaming.platform.shared.OtpGate
 import kotlinx.coroutines.launch
+
+@Composable
+fun PhoneAppRoot() {
+    OtpGate { PhoneAppContent() }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneAppRoot() {
+private fun PhoneAppContent() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: PhoneRoute.HOME

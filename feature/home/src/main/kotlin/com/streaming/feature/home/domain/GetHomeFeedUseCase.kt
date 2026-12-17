@@ -1,247 +1,143 @@
 package com.streaming.feature.home.domain
 
 import com.streaming.core.common.result.AppResult
-import com.streaming.core.common.sample.SampleCatalog
-import com.streaming.core.common.sample.SampleContentItem
+import com.streaming.core.network.newtv.NewTvClient
+import com.streaming.core.network.newtv.NewTvMainFeed
+import com.streaming.core.network.newtv.NewTvPost
+import com.streaming.core.network.newtv.NewTvSession
 import com.streaming.feature.home.presentation.HomeFeed
 import com.streaming.feature.home.presentation.HomeItem
 import com.streaming.feature.home.presentation.HomeProvider
 import com.streaming.feature.home.presentation.HomeSection
 import com.streaming.feature.home.presentation.HomeSectionLayout
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import java.util.concurrent.ConcurrentHashMap
 
-class GetHomeFeedUseCase {
-    suspend operator fun invoke(): AppResult<HomeFeed> {
-        val providers = listOf(
-            HomeProvider("nf", "Netflix", "https://tv.imgcdn.kim/newtv/img/nf.webp"),
-            HomeProvider("pv", "Prime Video", "https://tv.imgcdn.kim/newtv/img/pv.webp"),
-            HomeProvider("hs", "Disney+ Hotstar", "https://tv.imgcdn.kim/newtv/img/hs.jpg")
+class GetHomeFeedUseCase(
+    private val client: NewTvClient = NewTvClient()
+) {
+    private val cache = ConcurrentHashMap<String, NewTvPost>()
+
+    private val providers = listOf(
+        HomeProvider("nf", "Netflix", "https://tv.imgcdn.kim/newtv/img/nf.webp"),
+        HomeProvider("pv", "Prime Video", "https://tv.imgcdn.kim/newtv/img/pv.webp"),
+        HomeProvider("hs", "Disney+ Hotstar", "https://tv.imgcdn.kim/newtv/img/hs.jpg")
+    )
+
+    private val indianRegex = Regex(
+        "indian|bollywood|tamil|telugu|hindi|malayalam|punjabi|kannada|marathi|bengali|desi",
+        RegexOption.IGNORE_CASE
+    )
+
+    private val boosts = mapOf(
+        "nf" to listOf(
+            "Top 10 Series in Netflix Today", "Top 10 Movies in Netflix Today", "K-Dramas",
+            "Anime", "New on Netflix", "Only on Netflix", "Horror Movies",
+            "Workplace TV Shows", "Adrenaline Rush Action & Adventure", "Crime TV Shows"
+        ),
+        "pv" to listOf(
+            "Top 10 Series in Prime", "Top 10 Movies in Prime", "Anime TV",
+            "Crunchyroll: Most Popular", "Action And Adventure Movies", "Horror Films",
+            "Featured Originals: Series", "Featured Originals: Movies"
+        ),
+        "hs" to listOf(
+            "Korean", "MCU Complete Timeline", "MCU Movie Timeline",
+            "Marvel Live Action Series and Specials", "Walt Disney Animation Studios",
+            "Pixar Through The Years", "Movies", "Series", "Horror stories", "Comedy Movies"
         )
-        val hero = listOf(
-            item("movie-dune-part-two"),
-            item("series-the-last-of-us"),
-            item("movie-avengers-doomsday"),
-            item("series-squid-game")
-        )
-        val sectionsByTab = mapOf(
-            "all" to listOf(
-                poster(
-                    "Trending Saat Ini",
-                    listOf(
-                        "movie-dune-part-two", "series-the-last-of-us", "movie-avengers-doomsday",
-                        "series-squid-game", "series-wednesday", "series-stranger-things",
-                        "series-the-boys", "movie-spirited-away", "series-severance", "series-arcane-league-of-legends"
-                    )
-                ),
-                continueWatching(
-                    listOf(
-                        watch("movie-dune-part-two", 0.62f, "1j 3m tersisa"),
-                        watch("series-the-last-of-us", 0.35f, "E3 · 28m tersisa"),
-                        watch("series-stranger-things", 0.78f, "S4 E7 · 12m tersisa"),
-                        watch("movie-dune", 0.24f, "56m tersisa"),
-                        watch("series-wednesday", 0.48f, "E5 · 22m tersisa"),
-                        watch("series-squid-game", 0.86f, "E6 · 8m tersisa")
-                    )
-                ),
-                poster(
-                    "Rilis Baru",
-                    listOf(
-                        "movie-avengers-doomsday", "movie-dune-bagian-tiga",
-                        "movie-the-hunger-games-sunrise-on-the-reaping", "movie-wildwood",
-                        "movie-i-play-rocky", "movie-how-to-rob-a-bank", "movie-paper-tiger",
-                        "movie-you-can-see-everything", "movie-batman-knightfall-part-2-knightquest",
-                        "movie-ramayana-rise-of-a-legend"
-                    )
-                ),
-                poster(
-                    "Rekomendasi Untukmu",
-                    listOf(
-                        "series-breaking-bad", "series-arcane-league-of-legends", "series-the-bear",
-                        "series-sh-gun", "series-fallout", "series-dark", "series-better-call-saul",
-                        "series-the-crown"
-                    )
-                ),
-                poster(
-                    "Film Populer",
-                    listOf(
-                        "movie-dune-part-two", "movie-dune", "movie-godzilla-minus-zero",
-                        "movie-spirited-away", "movie-avengers-doomsday", "movie-paper-tiger",
-                        "movie-la-bola-negra", "movie-inherit"
-                    )
-                ),
-                poster(
-                    "Serial Teratas",
-                    listOf(
-                        "series-breaking-bad", "series-game-of-thrones", "series-chernobyl",
-                        "series-the-last-of-us", "series-severance", "series-the-boys",
-                        "series-stranger-things", "series-the-witcher"
-                    )
-                ),
-                poster(
-                    "K-Drama Pilihan",
-                    listOf(
-                        "series-squid-game", "series-crash-landing-on-you", "series-vincenzo",
-                        "series-kingdom", "series-sweet-home", "series-business-proposal",
-                        "series-the-glory", "series-my-name"
-                    )
-                ),
-                poster(
-                    "Anime Populer",
-                    listOf(
-                        "series-attack-on-titan", "series-solo-leveling", "series-jujutsu-kaisen",
-                        "series-naruto", "series-one-piece"
-                    )
-                ),
-                poster(
-                    "Sci-Fi & Fantasi",
-                    listOf(
-                        "movie-dune", "series-arcane-league-of-legends", "series-dark",
-                        "series-fallout", "series-the-mandalorian", "series-loki",
-                        "series-house-of-the-dragon", "series-the-witcher"
-                    )
-                )
-            ),
-            "show" to listOf(
-                poster(
-                    "Trending Serial",
-                    listOf(
-                        "series-the-last-of-us", "series-squid-game", "series-wednesday",
-                        "series-stranger-things", "series-the-boys", "series-severance",
-                        "series-the-bear", "series-sh-gun", "series-arcane-league-of-legends", "series-fallout"
-                    )
-                ),
-                continueWatching(
-                    listOf(
-                        watch("series-the-last-of-us", 0.35f, "E3 · 28m tersisa"),
-                        watch("series-stranger-things", 0.78f, "S4 E7 · 12m tersisa"),
-                        watch("series-wednesday", 0.48f, "E5 · 22m tersisa"),
-                        watch("series-squid-game", 0.86f, "E6 · 8m tersisa")
-                    )
-                ),
-                poster(
-                    "Episode Baru",
-                    listOf(
-                        "series-the-bear", "series-fallout", "series-sh-gun", "series-severance",
-                        "series-the-last-of-us", "series-house-of-the-dragon", "series-solo-leveling",
-                        "series-jujutsu-kaisen"
-                    )
-                ),
-                poster(
-                    "Serial Teratas",
-                    listOf(
-                        "series-breaking-bad", "series-game-of-thrones", "series-chernobyl",
-                        "series-the-last-of-us", "series-severance", "series-the-boys",
-                        "series-stranger-things", "series-the-witcher"
-                    )
-                ),
-                poster(
-                    "K-Drama",
-                    listOf(
-                        "series-squid-game", "series-crash-landing-on-you", "series-vincenzo",
-                        "series-kingdom", "series-sweet-home", "series-business-proposal",
-                        "series-itaewon-class", "series-the-glory"
-                    )
-                ),
-                poster(
-                    "Anime",
-                    listOf(
-                        "series-attack-on-titan", "series-solo-leveling", "series-jujutsu-kaisen",
-                        "series-naruto", "series-one-piece"
-                    )
-                ),
-                poster(
-                    "Sci-Fi & Fantasi",
-                    listOf(
-                        "series-arcane-league-of-legends", "series-dark", "series-fallout",
-                        "series-the-mandalorian", "series-loki", "series-house-of-the-dragon",
-                        "series-the-witcher", "series-sweet-home"
-                    )
-                ),
-                poster(
-                    "Kriminal & Thriller",
-                    listOf(
-                        "series-breaking-bad", "series-better-call-saul", "series-peaky-blinders",
-                        "series-the-walking-dead", "series-signal", "series-my-name",
-                        "series-the-glory", "series-alice-in-borderland"
-                    )
-                ),
-                poster(
-                    "Komedi Ringan",
-                    listOf(
-                        "series-friends", "series-the-office", "series-brooklyn-nine-nine",
-                        "series-the-bear"
-                    )
-                )
-            ),
-            "movie" to listOf(
-                poster(
-                    "Trending Film",
-                    listOf(
-                        "movie-dune-part-two", "movie-avengers-doomsday", "movie-dune-bagian-tiga",
-                        "movie-spirited-away", "movie-godzilla-minus-zero", "movie-paper-tiger",
-                        "movie-the-hunger-games-sunrise-on-the-reaping", "movie-inherit",
-                        "movie-wildwood", "movie-la-bola-negra"
-                    )
-                ),
-                continueWatching(
-                    listOf(
-                        watch("movie-dune-part-two", 0.62f, "1j 3m tersisa"),
-                        watch("movie-dune", 0.24f, "56m tersisa"),
-                        watch("movie-spirited-away", 0.45f, "1j 8m tersisa"),
-                        watch("movie-avengers-doomsday", 0.30f, "1j 52m tersisa"),
-                        watch("movie-godzilla-minus-zero", 0.55f, "59m tersisa")
-                    )
-                ),
-                poster(
-                    "Rilis Baru",
-                    listOf(
-                        "movie-avengers-doomsday", "movie-dune-bagian-tiga",
-                        "movie-the-hunger-games-sunrise-on-the-reaping", "movie-wildwood",
-                        "movie-i-play-rocky", "movie-how-to-rob-a-bank", "movie-paper-tiger",
-                        "movie-you-can-see-everything", "movie-batman-knightfall-part-2-knightquest",
-                        "movie-ramayana-rise-of-a-legend"
-                    )
-                ),
-                poster(
-                    "Film Populer",
-                    listOf(
-                        "movie-dune-part-two", "movie-dune", "movie-godzilla-minus-zero",
-                        "movie-spirited-away", "movie-avengers-doomsday", "movie-paper-tiger",
-                        "movie-la-bola-negra", "movie-inherit"
-                    )
-                ),
-                poster(
-                    "Aksi & Petualangan",
-                    listOf(
-                        "movie-avengers-doomsday", "movie-batman-knightfall-part-2-knightquest",
-                        "movie-ghost-soldier", "movie-paper-tiger", "movie-godzilla-minus-zero",
-                        "movie-the-hunger-games-sunrise-on-the-reaping", "movie-how-to-rob-a-bank",
-                        "movie-la-bola-negra"
-                    )
-                ),
-                poster(
-                    "Sci-Fi & Fantasi",
-                    listOf(
-                        "movie-dune-part-two", "movie-dune", "movie-dune-bagian-tiga",
-                        "movie-avengers-doomsday", "movie-godzilla-minus-zero", "movie-wildwood",
-                        "movie-hexed", "movie-ramayana-rise-of-a-legend"
-                    )
-                ),
-                poster(
-                    "Animasi Keluarga",
-                    listOf(
-                        "movie-spirited-away", "movie-wildwood", "movie-ramayana-rise-of-a-legend",
-                        "movie-batman-knightfall-part-2-knightquest"
-                    )
-                ),
-                poster(
-                    "Drama & Kisah Nyata",
-                    listOf(
-                        "movie-i-play-rocky", "movie-ebenezer", "movie-zero-a-d-the-birth-of-christ",
-                        "movie-la-bola-negra", "movie-inherit", "movie-you-can-see-everything"
-                    )
-                )
+    )
+
+    suspend operator fun invoke(
+        providerId: String = "nf",
+        tabId: String = "all"
+    ): AppResult<HomeFeed> {
+        val ott = providerId.takeIf { it in setOf("nf", "pv", "hs") } ?: "nf"
+        val token = ensureToken() ?: return AppResult.Error("Gagal mendapatkan sesi OTP dari server")
+        val serverPage = if (ott == "hs") "all" else when (tabId) {
+            "show" -> "show"
+            "movie" -> "movie"
+            else -> "all"
+        }
+        var feed = client.fetchMain(ott, serverPage, token)
+        if (feed == null || feed.status == "otp") {
+            val fresh = client.requestOtp(DEFAULT_OTP)
+            val newToken = fresh.token
+            if (fresh.ok && newToken != null) {
+                NewTvSession.token = newToken
+                feed = client.fetchMain(ott, serverPage, newToken)
+            }
+        }
+        if (feed == null) return AppResult.Error("Tidak dapat terhubung ke server")
+        if (feed.status != "ok") return AppResult.Error("Server mengembalikan status: ${feed.status}")
+        val activeToken = NewTvSession.token ?: token
+
+        val sliders = feed.sliders.take(4)
+        val hero = sliders.map { slider ->
+            val post = loadPost(client, ott, activeToken, slider.id)
+            HomeItem(
+                id = slider.id,
+                title = post?.title?.takeIf { it.isNotBlank() } ?: slider.title.ifBlank { "Judul ${slider.id}" },
+                subtitle = post?.let { "${it.year} · ${it.runtime}".trim(' ', '·') }.orEmpty(),
+                badge = slider.ua.ifBlank { post?.ua ?: "" }.takeIf { it.isNotBlank() },
+                imageUrl = slider.image.ifBlank { client.posterUrl(post?.posterTemplate ?: feed.imgCdnH, slider.id) },
+                year = post?.year.orEmpty(),
+                overview = slider.desc.ifBlank { post?.desc.orEmpty() },
+                genres = post?.genres.orEmpty()
             )
-        )
+        }
+
+        val orderedShelves = feed.shelves
+            .filterNot { indianRegex.containsMatchIn(it.category) }
+            .sortedBy { shelf ->
+                val idx = boosts[ott].orEmpty().indexOfFirst { it.equals(shelf.category, ignoreCase = true) }
+                if (idx >= 0) idx else 100
+            }
+            .filter { shelf ->
+                shelf.category !in boosts[ott].orEmpty() ||
+                    boosts[ott].orEmpty().indexOfFirst { it.equals(shelf.category, ignoreCase = true) } in 0..40
+            }
+            .take(7)
+
+        val semaphore = Semaphore(12)
+        val sections = coroutineScope {
+            orderedShelves.map { shelf ->
+                async {
+                    val items = shelf.ids.take(12).map { id ->
+                        async {
+                            semaphore.withPermit {
+                                val post = loadPost(client, ott, activeToken, id)
+                                post?.takeIf { it.status == "ok" && it.title.isNotBlank() }?.let { p ->
+                                    HomeItem(
+                                        id = p.mainId.ifBlank { id },
+                                        title = p.title,
+                                        subtitle = listOf(p.year, p.runtime).filter { it.isNotBlank() }.joinToString(" · "),
+                                        badge = if (p.isSeries) "Serial" else "Film",
+                                        imageUrl = client.posterUrl(p.posterTemplate.ifBlank { feed.imgCdnH }, id),
+                                        year = p.year,
+                                        genres = p.genres,
+                                        overview = p.desc,
+                                        rating = p.ua
+                                    )
+                                }
+                            }
+                        }
+                    }.awaitAll().filterNotNull()
+                    HomeSection(
+                        title = shelf.category,
+                        items = if (ott == "hs" && tabId != "all") {
+                            items.filter { if (tabId == "show") it.badge == "Serial" else it.badge == "Film" }
+                        } else items,
+                        layout = HomeSectionLayout.POSTER
+                    )
+                }
+            }.awaitAll().filter { it.items.isNotEmpty() }
+        }
+
+        val sectionsByTab = mapOf(tabId to sections)
         return AppResult.Success(
             HomeFeed(
                 providers = providers,
@@ -251,28 +147,32 @@ class GetHomeFeedUseCase {
         )
     }
 
-    private fun poster(title: String, ids: List<String>): HomeSection =
-        HomeSection(title = title, items = SampleCatalog.byIds(ids).map { it.toHomeItem() })
+    private suspend fun loadPost(
+        client: NewTvClient,
+        ott: String,
+        token: String,
+        id: String
+    ): NewTvPost? {
+        val key = "$ott:$id"
+        cache[key]?.let { return it }
+        val post = client.fetchPost(id, ott, token)
+        if (post != null && post.status == "ok") {
+            cache[key] = post
+        }
+        return post
+    }
 
-    private fun continueWatching(items: List<HomeItem>): HomeSection =
-        HomeSection(title = "Lanjutkan Menonton", items = items, layout = HomeSectionLayout.LANDSCAPE)
+    private suspend fun ensureToken(): String? {
+        NewTvSession.token?.takeIf { it.isNotBlank() }?.let { return it }
+        val otp = client.requestOtp(DEFAULT_OTP)
+        if (otp.ok && otp.token != null) {
+            NewTvSession.token = otp.token
+            return otp.token
+        }
+        return null
+    }
 
-    private fun watch(id: String, progress: Float, episodeInfo: String): HomeItem =
-        item(id).copy(progress = progress, episodeInfo = episodeInfo)
-
-    private fun item(id: String): HomeItem = SampleCatalog.byId(id).toHomeItem()
-
-    private fun SampleContentItem.toHomeItem(): HomeItem = HomeItem(
-        id = id,
-        title = title,
-        subtitle = metaLine,
-        badge = badge,
-        imageUrl = posterUrl,
-        rating = rating,
-        year = year,
-        genres = genres,
-        overview = overview,
-        progress = progress,
-        episodeInfo = episodeInfo
-    )
+    companion object {
+        const val DEFAULT_OTP = "111111"
+    }
 }

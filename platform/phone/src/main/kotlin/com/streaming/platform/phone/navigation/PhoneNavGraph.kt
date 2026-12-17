@@ -89,14 +89,20 @@ fun PhoneNavGraph(
             val contentId = entry.arguments?.getString("contentId") ?: ""
             DetailScreen(
                 contentId = contentId,
-                onPlay = { navController.navigate(PhoneRoute.player(it)) },
+                onPlay = { mainId, playId -> navController.navigate(PhoneRoute.player(mainId, playId)) },
                 onBack = { navController.popBackStack() },
                 onOpenContent = { navController.navigate(PhoneRoute.detail(it)) }
             )
         }
         composable(PhoneRoute.PLAYER) { entry ->
             val contentId = entry.arguments?.getString("contentId") ?: ""
-            PlayerScreen(contentId = contentId, onBack = { navController.popBackStack() })
+            val episodeId = entry.arguments?.getString("episodeId") ?: contentId
+            PlayerScreen(
+                contentId = contentId,
+                episodeId = episodeId,
+                onBack = { navController.popBackStack() },
+                onOpenContent = { navController.navigate(PhoneRoute.detail(it)) }
+            )
         }
         composable(PhoneRoute.SETTINGS) {
             SettingsHomeScreen(

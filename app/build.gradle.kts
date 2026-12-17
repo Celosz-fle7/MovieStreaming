@@ -6,8 +6,8 @@ android {
     namespace = "com.streaming.app"
     defaultConfig {
         applicationId = "com.streaming.vod"
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 }
 

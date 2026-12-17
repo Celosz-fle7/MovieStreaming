@@ -57,13 +57,19 @@ fun TvNavGraph(navController: NavHostController) {
             val contentId = entry.arguments?.getString("contentId") ?: ""
             DetailScreen(
                 contentId = contentId,
-                onPlay = { navController.navigate(TvRoute.player(it)) },
+                onPlay = { mainId, playId -> navController.navigate(TvRoute.player(mainId, playId)) },
                 onBack = { navController.popBackStack() }
             )
         }
         composable(TvRoute.PLAYER) { entry ->
             val contentId = entry.arguments?.getString("contentId") ?: ""
-            PlayerScreen(contentId = contentId, onBack = { navController.popBackStack() })
+            val episodeId = entry.arguments?.getString("episodeId") ?: contentId
+            PlayerScreen(
+                contentId = contentId,
+                episodeId = episodeId,
+                onBack = { navController.popBackStack() },
+                onOpenContent = { navController.navigate(TvRoute.detail(it)) }
+            )
         }
         composable(TvRoute.UPDATE_CENTER) {
             UpdateCenterScreen(onBack = { navController.popBackStack() })

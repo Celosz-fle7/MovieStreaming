@@ -7,6 +7,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:network"))
     implementation(project(":core:api-contract"))
 
     implementation("androidx.compose.material:material-icons-extended")

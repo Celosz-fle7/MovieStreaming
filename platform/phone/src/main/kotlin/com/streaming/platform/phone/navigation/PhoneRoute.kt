@@ -13,7 +13,7 @@ object PhoneRoute {
     const val UPDATE_CENTER = "update-center"
     const val ACCOUNT = "settings/account"
     const val DETAIL = "detail/{contentId}"
-    const val PLAYER = "player/{contentId}"
+    const val PLAYER = "player/{contentId}/{episodeId}"
     const val AUTH = "auth"
     const val REGISTER = "register"
     const val FORGOT_PASSWORD = "forgot"
@@ -27,6 +27,6 @@ object PhoneRoute {
     const val CONTINUE_WATCHING = "continue-watching"
 
     fun detail(contentId: String) = "detail/$contentId"
-    fun player(contentId: String) = "player/$contentId"
+    fun player(contentId: String, episodeId: String = contentId) = "player/${android.net.Uri.encode(contentId)}/${android.net.Uri.encode(episodeId)}"
     fun catalog(genre: String) = "catalog/genre/${android.net.Uri.encode(genre)}"
 }
