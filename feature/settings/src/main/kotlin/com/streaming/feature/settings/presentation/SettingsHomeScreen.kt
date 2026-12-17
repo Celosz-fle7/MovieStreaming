@@ -26,6 +26,7 @@ private fun categoryIcon(id: String): ImageVector = when (id) {
     "catalog" -> Icons.Filled.Movie
     "genre" -> Icons.Filled.Category
     "filter" -> Icons.Filled.Tune
+    "update" -> Icons.Filled.Refresh
     else -> Icons.Filled.Settings
 }
 
@@ -105,6 +106,7 @@ fun SettingsHomeScreen(
                                                 "provider" -> Color(0xFF0D47A1)
                                                 "catalog" -> Color(0xFFE65100)
                                                 "genre" -> Color(0xFFAD1457)
+                                                "update" -> Color(0xFF00897B)
                                                 else -> Color(0xFF283593)
                                             },
                                             Color(0xFF15151C)

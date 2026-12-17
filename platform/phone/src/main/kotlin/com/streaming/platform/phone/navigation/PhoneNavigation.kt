@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.streaming.feature.updatecenter.presentation.UpdateCheckPopup
 import com.streaming.platform.phone.components.ProviderSheet
 import kotlinx.coroutines.launch
 
@@ -72,4 +73,6 @@ fun PhoneAppRoot() {
             onSelectProvider = { selectedProvider = it }
         )
     }
+
+    UpdateCheckPopup()
 }

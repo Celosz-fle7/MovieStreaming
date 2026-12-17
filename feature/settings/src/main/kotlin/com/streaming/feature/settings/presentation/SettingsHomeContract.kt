@@ -15,7 +15,8 @@ data class SettingsHomeState(
         SettingsCategory("provider", "Provider", "Active provider, priority, status, sync", "settings/provider"),
         SettingsCategory("catalog", "Catalog", "Movies, series, episodes, metadata", "settings/catalog"),
         SettingsCategory("genre", "Genre & Categories", "Favorite genres, categories, subcategories", "settings/genre"),
-        SettingsCategory("filter", "Advanced Filters", "Year, country, rating, quality, sorting", "settings/filter")
+        SettingsCategory("filter", "Advanced Filters", "Year, country, rating, quality, sorting", "settings/filter"),
+        SettingsCategory("update", "Update Aplikasi", "Cek pembaruan, versi terpasang dan changelog", "update-center")
     ),
     val accountEntryTitle: String = "Account & Profile"
 ) : MviState

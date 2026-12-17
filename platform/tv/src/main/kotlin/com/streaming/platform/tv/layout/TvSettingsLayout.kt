@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ import com.streaming.feature.settings.presentation.filter.FilterSettingsScreen
 import com.streaming.feature.settings.presentation.genre.GenreSettingsScreen
 import com.streaming.feature.settings.presentation.player.PlayerSettingsScreen
 import com.streaming.feature.settings.presentation.provider.ProviderSettingsScreen
+import com.streaming.feature.updatecenter.presentation.UpdateCenterScreen
 
 private data class TvSettingsCategory(val id: String, val label: String, val icon: ImageVector)
 
@@ -64,7 +66,8 @@ private val tvSettingsCategories = listOf(
     TvSettingsCategory("provider", "Provider", Icons.Filled.Cloud),
     TvSettingsCategory("catalog", "Catalog", Icons.Filled.Movie),
     TvSettingsCategory("genre", "Genre", Icons.Filled.Category),
-    TvSettingsCategory("filter", "Filter", Icons.Filled.Tune)
+    TvSettingsCategory("filter", "Filter", Icons.Filled.Tune),
+    TvSettingsCategory("update", "Update Aplikasi", Icons.Filled.Refresh)
 )
 
 @Composable
@@ -96,7 +99,7 @@ fun TvSettingsLayout(
                         selected = selectedId == category.id,
                         onClick = {
                             selectedId = category.id
-                            onNavigate("settings/${category.id}")
+                            onNavigate(if (category.id == "update") "update-center" else "settings/${category.id}")
                         }
                     )
                 }
@@ -116,6 +119,7 @@ fun TvSettingsLayout(
                 "catalog" -> CatalogSettingsScreen(onBack = onBack)
                 "genre" -> GenreSettingsScreen(onBack = onBack)
                 "filter" -> FilterSettingsScreen(onBack = onBack)
+                "update" -> UpdateCenterScreen(onBack = onBack)
                 else -> SettingsHomeScreen(onNavigate = onNavigate, onBack = onBack)
             }
         }
