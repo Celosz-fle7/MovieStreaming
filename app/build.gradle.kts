@@ -1,13 +1,36 @@
+import java.io.File
+
 plugins {
     id("streaming.android.application")
 }
+
+val stableKeystoreFile = System.getenv("KEYSTORE_FILE")?.let { File(it) } ?: File(rootDir, "app/streaming-release.jks")
+val hasStableKeystore = stableKeystoreFile.exists()
 
 android {
     namespace = "com.streaming.app"
     defaultConfig {
         applicationId = "com.streaming.vod"
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
+    }
+    signingConfigs {
+        create("stable") {
+            if (hasStableKeystore) {
+                storeFile = stableKeystoreFile
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("KEY_ALIAS") ?: "streaming"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (hasStableKeystore) signingConfig = signingConfigs.getByName("stable")
+        }
+        getByName("release") {
+            if (hasStableKeystore) signingConfig = signingConfigs.getByName("stable")
+        }
     }
 }
 
