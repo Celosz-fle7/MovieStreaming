@@ -46,7 +46,8 @@ fun PhoneNavGraph(
                 onOpenContent = { navController.navigate(PhoneRoute.detail(it)) },
                 onOpenDrawer = onOpenDrawer,
                 onOpenSearch = { navController.navigate(PhoneRoute.SEARCH) },
-                onOpenProviders = onOpenProviders
+                onOpenProviders = onOpenProviders,
+                onOpenCatalog = { genre -> navController.navigate(PhoneRoute.catalog(genre)) }
             )
         }
         composable(PhoneRoute.DISCOVER) {
@@ -56,7 +57,18 @@ fun PhoneNavGraph(
             SearchScreen(onOpenContent = { navController.navigate(PhoneRoute.detail(it)) })
         }
         composable(PhoneRoute.CATALOG) {
-            CatalogScreen(onOpenContent = { navController.navigate(PhoneRoute.detail(it)) })
+            CatalogScreen(
+                onOpenContent = { navController.navigate(PhoneRoute.detail(it)) },
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(PhoneRoute.CATALOG_GENRE) { entry ->
+            val rawGenre = entry.arguments?.getString("genre").orEmpty()
+            CatalogScreen(
+                genre = android.net.Uri.decode(rawGenre),
+                onOpenContent = { navController.navigate(PhoneRoute.detail(it)) },
+                onBack = { navController.popBackStack() }
+            )
         }
         composable(PhoneRoute.MY_LIST) {
             MyListScreen(onOpenContent = { navController.navigate(PhoneRoute.detail(it)) })

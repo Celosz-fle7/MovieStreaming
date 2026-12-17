@@ -1,12 +1,12 @@
 package com.streaming.feature.home.data
 
 import com.streaming.core.common.result.AppResult
-import com.streaming.feature.home.presentation.HomeSection
+import com.streaming.feature.home.presentation.HomeFeed
 
 class HomeLocalDataSource {
-    private var cached: List<HomeSection> = emptyList()
-    fun saveFeed(result: AppResult<List<HomeSection>>) {
+    private var cached: HomeFeed? = null
+    fun saveFeed(result: AppResult<HomeFeed>) {
         if (result is AppResult.Success) cached = result.data
     }
-    fun getCached(): List<HomeSection> = cached
+    fun getCached(): HomeFeed? = cached
 }

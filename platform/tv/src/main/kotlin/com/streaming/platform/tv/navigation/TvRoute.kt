@@ -12,7 +12,10 @@ object TvRoute {
     const val MY_LIST = "mylist"
     const val DOWNLOADS = "downloads"
     const val DISCOVER = "discover"
+    const val CATALOG = "catalog"
+    const val CATALOG_GENRE = "catalog/genre/{genre}"
 
     fun detail(contentId: String) = "detail/$contentId"
     fun player(contentId: String) = "player/$contentId"
+    fun catalog(genre: String) = "catalog/genre/${android.net.Uri.encode(genre)}"
 }

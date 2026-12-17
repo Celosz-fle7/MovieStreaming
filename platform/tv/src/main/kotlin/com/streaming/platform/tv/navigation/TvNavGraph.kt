@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.streaming.feature.catalog.presentation.CatalogScreen
 import com.streaming.feature.detail.presentation.DetailScreen
 import com.streaming.feature.discover.presentation.DiscoverScreen
 import com.streaming.feature.downloads.presentation.DownloadsScreen
@@ -22,7 +23,22 @@ fun TvNavGraph(navController: NavHostController) {
         composable(TvRoute.HOME) {
             HomeScreen(
                 onOpenContent = { navController.navigate(TvRoute.detail(it)) },
-                onOpenDetail = { navController.navigate(TvRoute.detail(it)) }
+                onOpenDetail = { navController.navigate(TvRoute.detail(it)) },
+                onOpenCatalog = { genre -> navController.navigate(TvRoute.catalog(genre)) }
+            )
+        }
+        composable(TvRoute.CATALOG) {
+            CatalogScreen(
+                onOpenContent = { navController.navigate(TvRoute.detail(it)) },
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(TvRoute.CATALOG_GENRE) { entry ->
+            val rawGenre = entry.arguments?.getString("genre").orEmpty()
+            CatalogScreen(
+                genre = android.net.Uri.decode(rawGenre),
+                onOpenContent = { navController.navigate(TvRoute.detail(it)) },
+                onBack = { navController.popBackStack() }
             )
         }
         composable(TvRoute.SEARCH) {

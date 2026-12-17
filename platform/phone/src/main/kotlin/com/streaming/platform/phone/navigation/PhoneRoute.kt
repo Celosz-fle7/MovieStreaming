@@ -5,6 +5,7 @@ object PhoneRoute {
     const val DISCOVER = "discover"
     const val SEARCH = "search"
     const val CATALOG = "catalog"
+    const val CATALOG_GENRE = "catalog/genre/{genre}"
     const val MY_LIST = "mylist"
     const val DOWNLOADS = "downloads"
     const val SETTINGS = "settings"
@@ -27,4 +28,5 @@ object PhoneRoute {
 
     fun detail(contentId: String) = "detail/$contentId"
     fun player(contentId: String) = "player/$contentId"
+    fun catalog(genre: String) = "catalog/genre/${android.net.Uri.encode(genre)}"
 }
