@@ -4,7 +4,10 @@ pub struct TelemetryEvent {
     pub payload: String,
 }
 
-pub fn process_event(name: &str, payload: &str) -> Result<TelemetryEvent, native_core::NativeError> {
+pub fn process_event(
+    name: &str,
+    payload: &str,
+) -> Result<TelemetryEvent, native_core::NativeError> {
     if name.trim().is_empty() {
         return Err(native_core::NativeError::InvalidInput(
             "event name cannot be empty".to_string(),

@@ -26,10 +26,7 @@ pub extern "system" fn Java_com_streaming_nativebridge_NativeBridge_deviceFinger
     _this: JObject,
     input: jni::objects::JString,
 ) -> jstring {
-    let value: String = env
-        .get_string(&input)
-        .map(|s| s.into())
-        .unwrap_or_default();
+    let value: String = env.get_string(&input).map(|s| s.into()).unwrap_or_default();
     to_jstring(&mut env, home::device_fingerprint(&value))
 }
 
@@ -39,10 +36,7 @@ pub extern "system" fn Java_com_streaming_nativebridge_NativeBridge_extractMetad
     _this: JObject,
     path: jni::objects::JString,
 ) -> jstring {
-    let value: String = env
-        .get_string(&path)
-        .map(|s| s.into())
-        .unwrap_or_default();
+    let value: String = env.get_string(&path).map(|s| s.into()).unwrap_or_default();
     to_jstring(&mut env, playback::metadata_header(&value))
 }
 
@@ -54,6 +48,9 @@ pub extern "system" fn Java_com_streaming_nativebridge_NativeBridge_processEvent
     payload: jni::objects::JString,
 ) -> jstring {
     let name: String = env.get_string(&name).map(|s| s.into()).unwrap_or_default();
-    let payload: String = env.get_string(&payload).map(|s| s.into()).unwrap_or_default();
+    let payload: String = env
+        .get_string(&payload)
+        .map(|s| s.into())
+        .unwrap_or_default();
     to_jstring(&mut env, telemetry::process(&name, &payload))
 }
