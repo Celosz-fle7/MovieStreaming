@@ -5,3 +5,7 @@ plugins {
 android {
     namespace = "com.streaming.platform.shared"
 }
+
+dependencies {
+    implementation(project(":core:designsystem"))
+}
