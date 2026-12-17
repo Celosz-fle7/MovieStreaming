@@ -13,6 +13,7 @@ import com.streaming.core.designsystem.theme.Spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppearanceScreen(onBack: () -> Unit = {}) {
+    val options = listOf("Dark Theme", "Dynamic Color", "Animations")
     var toggles by remember { mutableStateOf(options.associate { it to true }) }
     Scaffold(topBar = { TopAppBar(title = { Text("Appearance") }) }) { padding ->
         Column(

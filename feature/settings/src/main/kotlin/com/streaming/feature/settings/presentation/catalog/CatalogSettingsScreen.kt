@@ -13,6 +13,7 @@ import com.streaming.core.designsystem.theme.Spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogSettingsScreen(onBack: () -> Unit = {}) {
+    val options = listOf("Show Movies", "Show Series", "Show Episodes", "Auto Update Catalog")
     var toggles by remember { mutableStateOf(options.associate { it to true }) }
     Scaffold(topBar = { TopAppBar(title = { Text("Catalog Settings") }) }) { padding ->
         Column(

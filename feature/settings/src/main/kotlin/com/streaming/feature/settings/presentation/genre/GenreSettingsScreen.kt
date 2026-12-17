@@ -13,6 +13,7 @@ import com.streaming.core.designsystem.theme.Spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GenreSettingsScreen(onBack: () -> Unit = {}) {
+    val options = listOf("Action", "Drama", "Comedy", "Horror")
     var toggles by remember { mutableStateOf(options.associate { it to true }) }
     Scaffold(topBar = { TopAppBar(title = { Text("Genre & Categories") }) }) { padding ->
         Column(

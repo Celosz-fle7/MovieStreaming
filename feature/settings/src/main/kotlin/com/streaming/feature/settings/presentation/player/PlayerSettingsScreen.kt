@@ -13,6 +13,7 @@ import com.streaming.core.designsystem.theme.Spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerSettingsScreen(onBack: () -> Unit = {}) {
+    val options = listOf("Auto Play", "Skip Intro", "Next Episode", "Picture in Picture", "Data Saver")
     var toggles by remember { mutableStateOf(options.associate { it to true }) }
     Scaffold(topBar = { TopAppBar(title = { Text("Player Settings") }) }) { padding ->
         Column(

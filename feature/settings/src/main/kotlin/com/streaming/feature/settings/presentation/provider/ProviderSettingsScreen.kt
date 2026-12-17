@@ -13,6 +13,7 @@ import com.streaming.core.designsystem.theme.Spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProviderSettingsScreen(onBack: () -> Unit = {}) {
+    val options = listOf("Auto Sync Provider", "Prefer Fastest Provider")
     var toggles by remember { mutableStateOf(options.associate { it to true }) }
     Scaffold(topBar = { TopAppBar(title = { Text("Provider Settings") }) }) { padding ->
         Column(

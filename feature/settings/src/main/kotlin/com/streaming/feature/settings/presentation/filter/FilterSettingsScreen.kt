@@ -13,6 +13,7 @@ import com.streaming.core.designsystem.theme.Spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterSettingsScreen(onBack: () -> Unit = {}) {
+    val options = listOf("Movies", "Series", "4K", "HD")
     var toggles by remember { mutableStateOf(options.associate { it to true }) }
     Scaffold(topBar = { TopAppBar(title = { Text("Advanced Filters") }) }) { padding ->
         Column(

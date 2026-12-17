@@ -13,6 +13,7 @@ import com.streaming.core.designsystem.theme.Spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DataSettingsScreen(onBack: () -> Unit = {}) {
+    val options = listOf("Wi-Fi Only Downloads", "Auto Sync", "Data Saver")
     var toggles by remember { mutableStateOf(options.associate { it to true }) }
     Scaffold(topBar = { TopAppBar(title = { Text("Data Management") }) }) { padding ->
         Column(
