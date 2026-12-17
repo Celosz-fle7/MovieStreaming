@@ -1,5 +1,6 @@
 package com.streaming.feature.home.domain
 
+import com.streaming.core.common.result.AppError
 import com.streaming.core.common.result.AppResult
 import com.streaming.core.network.newtv.NewTvClient
 import com.streaming.core.network.newtv.NewTvMainFeed
@@ -56,7 +57,7 @@ class GetHomeFeedUseCase(
         tabId: String = "all"
     ): AppResult<HomeFeed> {
         val ott = providerId.takeIf { it in setOf("nf", "pv", "hs") } ?: "nf"
-        val token = ensureToken() ?: return AppResult.Error("Gagal mendapatkan sesi OTP dari server")
+        val token = ensureToken() ?: return AppResult.Error(AppError.Unauthorized("Gagal mendapatkan sesi OTP dari server"))
         val serverPage = if (ott == "hs") "all" else when (tabId) {
             "show" -> "show"
             "movie" -> "movie"
@@ -71,8 +72,8 @@ class GetHomeFeedUseCase(
                 feed = client.fetchMain(ott, serverPage, newToken)
             }
         }
-        if (feed == null) return AppResult.Error("Tidak dapat terhubung ke server")
-        if (feed.status != "ok") return AppResult.Error("Server mengembalikan status: ${feed.status}")
+        if (feed == null) return AppResult.Error(AppError.Network("Tidak dapat terhubung ke server"))
+        if (feed.status != "ok") return AppResult.Error(AppError.Unknown("Server mengembalikan status: ${feed.status}"))
         val activeToken = NewTvSession.token ?: token
 
         val sliders = feed.sliders.take(4)
