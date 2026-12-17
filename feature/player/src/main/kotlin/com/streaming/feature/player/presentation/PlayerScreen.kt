@@ -1,79 +1,173 @@
 package com.streaming.feature.player.presentation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import com.streaming.core.designsystem.components.AppIconButton
 import com.streaming.core.designsystem.theme.Spacing
+import com.streaming.feature.player.presentation.components.AudioSelector
+import com.streaming.feature.player.presentation.components.NextEpisodeOverlay
+import com.streaming.feature.player.presentation.components.PlaybackError
+import com.streaming.feature.player.presentation.components.PlayerControls
+import com.streaming.feature.player.presentation.components.PlayerSurface
+import com.streaming.feature.player.presentation.components.QualitySelector
+import com.streaming.feature.player.presentation.components.SubtitleSelector
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerScreen(contentId: String = "sample-1", onBack: () -> Unit = {}) {
     val viewModel = remember { PlayerViewModel() }
     val state by viewModel.state.collectAsState()
     var showQuality by remember { mutableStateOf(false) }
+    var showAudio by remember { mutableStateOf(false) }
     var showSubtitle by remember { mutableStateOf(false) }
+    var locked by remember { mutableStateOf(false) }
+    var showNextEpisode by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     LaunchedEffect(contentId) { viewModel.dispatch(PlayerIntent.Start(contentId)) }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(text = "Video Surface Placeholder", color = Color.White)
-        }
-        if (state.controlsVisible) {
-            Column(modifier = Modifier.fillMaxSize().padding(Spacing.lg), verticalArrangement = Arrangement.SpaceBetween) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onBack) { Text("Close", color = Color.White) }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    LinearProgressIndicator(
-                        progress = (state.positionMs.toFloat() / state.durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f),
-                        modifier = Modifier.fillMaxWidth()
+        PlayerSurface(
+            contentId = state.contentId.ifBlank { contentId },
+            title = "Now Playing",
+            onTap = { if (!locked) viewModel.dispatch(PlayerIntent.ToggleControls) }
+        )
+
+        if (state.controlsVisible && !locked) {
+            PlayerControls(
+                title = state.contentId.ifBlank { contentId },
+                playing = state.playing,
+                positionMs = state.positionMs,
+                durationMs = state.durationMs,
+                quality = state.quality,
+                audioTrack = state.audioTrack,
+                subtitle = state.subtitle,
+                onBack = onBack,
+                onTogglePlay = {
+                    viewModel.dispatch(if (state.playing) PlayerIntent.Pause else PlayerIntent.Play)
+                },
+                onSeekBy = { delta ->
+                    viewModel.dispatch(
+                        PlayerIntent.Seek((state.positionMs + delta).coerceIn(0L, state.durationMs))
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppIconButton(
-                            icon = if (state.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = "Play/Pause",
-                            onClick = { viewModel.dispatch(if (state.playing) PlayerIntent.Pause else PlayerIntent.Play) }
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            TextButton(onClick = { showQuality = true }) { Text("Quality: ${state.quality}", color = Color.White) }
-                            TextButton(onClick = { showSubtitle = true }) { Text("Subtitle: ${state.subtitle}", color = Color.White) }
-                            AppIconButton(icon = Icons.Filled.SkipNext, contentDescription = "Next", onClick = { viewModel.dispatch(PlayerIntent.NextEpisode) })
-                        }
-                    }
-                }
-            }
-        }
-        if (showQuality) {
-            AlertDialog(
-                onDismissRequest = { showQuality = false },
-                title = { Text("Quality") },
-                text = { Column { listOf("auto", "1080p", "720p", "480p").forEach { q ->
-                    TextButton(onClick = { viewModel.dispatch(PlayerIntent.SelectQuality(q)); showQuality = false }) { Text(q) }
-                } } },
-                confirmButton = { TextButton(onClick = { showQuality = false }) { Text("Close") } }
+                },
+                onSeekTo = { position ->
+                    viewModel.dispatch(PlayerIntent.Seek(position))
+                },
+                onOpenQuality = { showQuality = true },
+                onOpenAudio = { showAudio = true },
+                onOpenSubtitle = { showSubtitle = true },
+                onNextEpisode = { showNextEpisode = true },
+                onLock = { locked = true }
             )
         }
-        if (showSubtitle) {
-            AlertDialog(
-                onDismissRequest = { showSubtitle = false },
-                title = { Text("Subtitle") },
-                text = { Column { listOf("Off", "Indonesian", "English").forEach { s ->
-                    TextButton(onClick = { viewModel.dispatch(PlayerIntent.SelectSubtitle(s)); showSubtitle = false }) { Text(s) }
-                } } },
-                confirmButton = { TextButton(onClick = { showSubtitle = false }) { Text("Close") } }
+
+        if (state.error != null) {
+            PlaybackError(
+                message = state.error ?: "Playback failed",
+                onRetry = { viewModel.dispatch(PlayerIntent.Start(contentId)) },
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+
+        if (locked) {
+            IconButton(
+                onClick = { locked = false },
+                modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.md)
+            ) {
+                Icon(Icons.Filled.LockOpen, contentDescription = "Unlock controls", tint = Color.White)
+            }
+        }
+
+        if (showNextEpisode) {
+            NextEpisodeOverlay(
+                episodeTitle = "Episode berikutnya",
+                onPlay = {
+                    showNextEpisode = false
+                    viewModel.dispatch(PlayerIntent.NextEpisode)
+                },
+                onDismiss = { showNextEpisode = false },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.lg)
+            )
+        }
+    }
+
+    if (showQuality) {
+        ModalBottomSheet(
+            onDismissRequest = { showQuality = false },
+            sheetState = sheetState
+        ) {
+            Text(
+                text = "Quality",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs)
+            )
+            QualitySelector(
+                selected = state.quality,
+                onSelect = {
+                    viewModel.dispatch(PlayerIntent.SelectQuality(it))
+                    showQuality = false
+                }
+            )
+        }
+    }
+
+    if (showAudio) {
+        ModalBottomSheet(
+            onDismissRequest = { showAudio = false },
+            sheetState = sheetState
+        ) {
+            Text(
+                text = "Audio Track",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs)
+            )
+            AudioSelector(
+                selected = state.audioTrack,
+                onSelect = {
+                    viewModel.dispatch(PlayerIntent.SelectAudio(it))
+                    showAudio = false
+                }
+            )
+        }
+    }
+
+    if (showSubtitle) {
+        ModalBottomSheet(
+            onDismissRequest = { showSubtitle = false },
+            sheetState = sheetState
+        ) {
+            Text(
+                text = "Subtitle",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs)
+            )
+            SubtitleSelector(
+                selected = state.subtitle,
+                onSelect = {
+                    viewModel.dispatch(PlayerIntent.SelectSubtitle(it))
+                    showSubtitle = false
+                }
             )
         }
     }

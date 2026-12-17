@@ -13,9 +13,11 @@ fun TvAppRoot() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: TvRoute.HOME
+    val sidebarState = rememberTvSidebarState()
     Row(modifier = Modifier.fillMaxSize()) {
         TvMainSidebar(
             selectedRoute = currentRoute,
+            sidebarState = sidebarState,
             onNavigate = { route ->
                 navController.navigate(route) {
                     launchSingleTop = true

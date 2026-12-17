@@ -1,6 +1,7 @@
 package com.streaming.platform.phone.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -31,14 +32,21 @@ import com.streaming.feature.updatecenter.presentation.UpdateCenterScreen
 @Composable
 fun PhoneNavGraph(
     navController: NavHostController,
-    onOpenDrawer: () -> Unit = {}
+    modifier: Modifier = Modifier,
+    onOpenDrawer: () -> Unit = {},
+    onOpenProviders: () -> Unit = {}
 ) {
-    NavHost(navController = navController, startDestination = PhoneRoute.HOME) {
+    NavHost(
+        navController = navController,
+        startDestination = PhoneRoute.HOME,
+        modifier = modifier
+    ) {
         composable(PhoneRoute.HOME) {
             HomeScreen(
                 onOpenContent = { navController.navigate(PhoneRoute.detail(it)) },
                 onOpenDrawer = onOpenDrawer,
-                onOpenSearch = { navController.navigate(PhoneRoute.SEARCH) }
+                onOpenSearch = { navController.navigate(PhoneRoute.SEARCH) },
+                onOpenProviders = onOpenProviders
             )
         }
         composable(PhoneRoute.DISCOVER) {
