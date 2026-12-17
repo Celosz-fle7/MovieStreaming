@@ -23,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -186,12 +187,27 @@ fun UpdateCenterScreen(onBack: () -> Unit = {}) {
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
+                    if (state.downloading) {
+                        LinearProgressIndicator(
+                            progress = state.progress / 100f,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = "Mengunduh pembaruan... ${state.progress}%",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     if (state.updateAvailable) {
                         Button(
-                            onClick = { viewModel.startUpdate() },
+                            onClick = { viewModel.startUpdate(context) },
+                            enabled = !state.downloading,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Update Sekarang")
+                            Text(
+                                if (state.downloading) "Mengunduh ${state.progress}%"
+                                else "Update Sekarang"
+                            )
                         }
                     }
                 }

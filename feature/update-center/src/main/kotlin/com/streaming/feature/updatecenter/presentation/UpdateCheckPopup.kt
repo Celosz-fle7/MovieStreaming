@@ -80,8 +80,14 @@ fun UpdateCheckPopup() {
                 }
             },
             confirmButton = {
-                Button(onClick = { viewModel.startUpdate() }) {
-                    Text("Update Sekarang")
+                Button(
+                    onClick = { viewModel.startUpdate(context) },
+                    enabled = !state.downloading
+                ) {
+                    Text(
+                        if (state.downloading) "Mengunduh ${state.progress}%"
+                        else "Update Sekarang"
+                    )
                 }
             },
             dismissButton = {

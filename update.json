@@ -2,7 +2,7 @@
   "versionCode": 2,
   "versionName": "1.1.0",
   "mandatory": false,
-  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/latest",
+  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/download/v1.1.0/app-debug.apk",
   "releaseNotes": [
     "Tampilan baru untuk Home, My List, Settings dan Player",
     "Daftar provider pada tombol menu HP",
