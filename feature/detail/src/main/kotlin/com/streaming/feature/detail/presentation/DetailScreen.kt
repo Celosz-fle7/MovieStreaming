@@ -165,9 +165,9 @@ fun DetailScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
-                        if (item.badge != null) {
+                        item.badge?.let { badge ->
                             Text(
-                                text = item.badge,
+                                text = badge,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White,
                                 modifier = Modifier
