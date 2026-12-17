@@ -6,7 +6,8 @@ import com.streaming.core.designsystem.components.ContentItem
 @Composable
 fun NewReleaseSection(
     items: List<ContentItem> = emptyList(),
-    onItemClick: (ContentItem) -> Unit = {}
+    onItemClick: (ContentItem) -> Unit = {},
+    onSeeAll: () -> Unit = {}
 ) {
-    MovieCarousel(title = "New Releases", items = items, onItemClick = onItemClick)
+    MovieCarousel(title = "Rilis Baru", items = items, onItemClick = onItemClick, onSeeAll = onSeeAll)
 }

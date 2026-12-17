@@ -29,6 +29,7 @@ class HomeViewModel(
                     it.copy(
                         loading = false,
                         providers = result.data.providers,
+                        heroItems = result.data.heroItems,
                         sectionsByTab = result.data.sectionsByTab,
                         error = null
                     )

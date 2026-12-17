@@ -45,6 +45,7 @@ fun PhoneAppRoot() {
         }
     ) {
         Scaffold(
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
             bottomBar = {
                 if (showBottomBar) {
                     PhoneBottomBar(currentRoute = currentRoute, onNavigate = { route ->

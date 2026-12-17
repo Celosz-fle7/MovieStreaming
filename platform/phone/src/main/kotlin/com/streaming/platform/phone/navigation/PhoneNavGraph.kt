@@ -54,7 +54,10 @@ fun PhoneNavGraph(
             DiscoverScreen(onOpenContent = { navController.navigate(PhoneRoute.detail(it)) })
         }
         composable(PhoneRoute.SEARCH) {
-            SearchScreen(onOpenContent = { navController.navigate(PhoneRoute.detail(it)) })
+            SearchScreen(
+                onOpenContent = { navController.navigate(PhoneRoute.detail(it)) },
+                onBack = { navController.popBackStack() }
+            )
         }
         composable(PhoneRoute.CATALOG) {
             CatalogScreen(
@@ -87,7 +90,8 @@ fun PhoneNavGraph(
             DetailScreen(
                 contentId = contentId,
                 onPlay = { navController.navigate(PhoneRoute.player(it)) },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenContent = { navController.navigate(PhoneRoute.detail(it)) }
             )
         }
         composable(PhoneRoute.PLAYER) { entry ->
