@@ -1,0 +1,14 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "minimumSupportedVersionCode": 1,
+  "mandatory": false,
+  "apkUrl": "",
+  "releaseNotes": [
+    "Initial placeholder release",
+    "Phone and TV shell",
+    "Settings control center skeleton"
+  ],
+  "maintenance": false,
+  "maintenanceMessage": ""
+}

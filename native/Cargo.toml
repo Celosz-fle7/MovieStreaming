@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/native-core",
+    "crates/media-utils",
+    "crates/telemetry-core",
+    "crates/jni-bridge"
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Proprietary"

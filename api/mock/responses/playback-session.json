@@ -1,0 +1,9 @@
+{
+  "sessionId": "sess-placeholder",
+  "contentId": "m1",
+  "manifestUrl": "https://api.placeholder.streamingvod.invalid/v1/playback/manifest/m1.m3u8",
+  "subtitleTracks": [],
+  "audioTracks": [],
+  "qualities": [],
+  "resumePositionMs": 0
+}

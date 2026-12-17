@@ -1,0 +1,2 @@
+-keep class com.streaming.core.contract.** { *; }
+-keepattributes Signature

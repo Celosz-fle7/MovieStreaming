@@ -1,0 +1,16 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+**/build/
+native/target/
+native/android/src/main/jniLibs/**/*.so
+*.keystore
+!debug.keystore
+.kotlin/

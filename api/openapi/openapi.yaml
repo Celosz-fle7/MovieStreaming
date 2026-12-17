@@ -1,0 +1,21 @@
+openapi: 3.0.3
+info:
+  title: StreamingVOD API
+  version: 0.1.0
+  description: Master placeholder contract. Endpoints are subject to change once the API contract is finalized.
+servers:
+  - url: https://api.placeholder.streamingvod.invalid
+paths: {}
+components:
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+        message:
+          type: string
+        requestId:
+          type: string

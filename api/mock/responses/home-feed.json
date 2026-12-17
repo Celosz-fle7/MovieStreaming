@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "data": {
+    "hero": [
+      {
+        "id": "featured-1",
+        "title": "Night Horizon"
+      }
+    ],
+    "trending": [
+      {
+        "id": "m1",
+        "title": "Night Horizon"
+      }
+    ],
+    "continueWatching": [],
+    "recommended": [],
+    "newReleases": []
+  }
+}

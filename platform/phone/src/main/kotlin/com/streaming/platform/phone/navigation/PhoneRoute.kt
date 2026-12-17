@@ -1,0 +1,30 @@
+package com.streaming.platform.phone.navigation
+
+object PhoneRoute {
+    const val HOME = "home"
+    const val DISCOVER = "discover"
+    const val SEARCH = "search"
+    const val CATALOG = "catalog"
+    const val MY_LIST = "mylist"
+    const val DOWNLOADS = "downloads"
+    const val SETTINGS = "settings"
+    const val PROFILE = "profile"
+    const val UPDATE_CENTER = "update-center"
+    const val ACCOUNT = "settings/account"
+    const val DETAIL = "detail/{contentId}"
+    const val PLAYER = "player/{contentId}"
+    const val AUTH = "auth"
+    const val REGISTER = "register"
+    const val FORGOT_PASSWORD = "forgot"
+    const val ONBOARDING = "onboarding"
+    const val SPLASH = "splash"
+    const val SUBSCRIPTION = "subscription"
+    const val PARENTAL = "parental-control"
+    const val HELP = "help-center"
+    const val NOTIFICATIONS = "notifications"
+    const val LIVE_TV = "live-tv"
+    const val CONTINUE_WATCHING = "continue-watching"
+
+    fun detail(contentId: String) = "detail/$contentId"
+    fun player(contentId: String) = "player/$contentId"
+}

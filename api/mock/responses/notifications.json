@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "1",
+      "title": "New Release",
+      "message": "A new title was added.",
+      "type": "info",
+      "read": false
+    }
+  ]
+}

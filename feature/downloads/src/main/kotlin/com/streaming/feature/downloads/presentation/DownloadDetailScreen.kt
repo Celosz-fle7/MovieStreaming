@@ -1,0 +1,13 @@
+package com.streaming.feature.downloads.presentation
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+
+@Composable
+fun DownloadDetailScreen(downloadId: String = "", onBack: () -> Unit = {}) {
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Text(text = "Download Detail: $downloadId")
+    }
+}

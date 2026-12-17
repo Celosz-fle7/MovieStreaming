@@ -1,0 +1,7 @@
+[package]
+name = "media-utils"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+native-core = { path = "../native-core" }

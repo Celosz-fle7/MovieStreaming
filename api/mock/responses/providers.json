@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "provider-1",
+      "name": "Placeholder Provider",
+      "enabled": true,
+      "priority": 1,
+      "status": "ok"
+    }
+  ]
+}

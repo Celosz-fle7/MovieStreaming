@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: StreamingVOD API Placeholder - register
+  version: 0.1.0
+  description: Placeholder contract. Final contract will be provided after UI/feature approval.
+paths:
+  /v1/auth/register:
+    get:
+      summary: Placeholder endpoint for /v1/auth/register
+      tags:
+        - placeholder
+      responses:
+        '200':
+          description: Placeholder success response
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/json/api-response.schema.json' 
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object

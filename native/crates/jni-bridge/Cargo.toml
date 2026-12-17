@@ -1,0 +1,14 @@
+[package]
+name = "jni-bridge"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "jni_bridge"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+native-core = { path = "../native-core" }
+media-utils = { path = "../media-utils" }
+telemetry-core = { path = "../telemetry-core" }

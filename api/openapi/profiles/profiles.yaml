@@ -1,0 +1,18 @@
+openapi: 3.0.3
+info:
+  title: StreamingVOD API Placeholder - profiles
+  version: 0.1.0
+  description: Placeholder contract. Final contract will be provided after UI/feature approval.
+paths:
+  /v1/profiles:
+    get:
+      summary: Placeholder endpoint for /v1/profiles
+      tags:
+        - placeholder
+      responses:
+        '200':
+          description: Placeholder success response
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/json/api-response.schema.json' 
