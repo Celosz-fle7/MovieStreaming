@@ -5,5 +5,5 @@ import com.streaming.platform.tv.navigation.TvMainSidebar
 
 @Composable
 fun TvSidebarNavigation(selectedRoute: String, onNavigate: (String) -> Unit) {
-    TvMainSidebar(selectedRoute, onNavigate)
+    TvMainSidebar(selectedRoute = selectedRoute, onNavigate = onNavigate)
 }
