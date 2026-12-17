@@ -8,8 +8,8 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.streaming.core.designsystem.theme.AppTheme
-import com.streaming.platform.phone.PhoneAppRoot
-import com.streaming.platform.tv.TvAppRoot
+import com.streaming.platform.phone.navigation.PhoneAppRoot
+import com.streaming.platform.tv.navigation.TvAppRoot
 
 class MainActivity : ComponentActivity() {
 

@@ -1,5 +1,5 @@
 package com.streaming.feature.updatecenter.domain
 
 class CheckMaintenanceUseCase {
-    fun invoke(): Boolean = false
+    operator fun invoke(): Boolean = false
 }

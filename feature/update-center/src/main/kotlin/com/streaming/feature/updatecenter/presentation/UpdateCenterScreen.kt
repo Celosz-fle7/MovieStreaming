@@ -14,6 +14,7 @@ import com.streaming.core.designsystem.theme.Spacing
 fun UpdateCenterScreen(onBack: () -> Unit = {}) {
     val viewModel = remember { UpdateViewModel() }
     val state by viewModel.state.collectAsState()
+    val latest = state.latest
     LaunchedEffect(Unit) { viewModel.dispatch(UpdateIntent.Check) }
 
     Column(
@@ -30,7 +31,7 @@ fun UpdateCenterScreen(onBack: () -> Unit = {}) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(text = "Latest Version", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(text = state.latest?.versionName ?: "-", style = MaterialTheme.typography.titleLarge)
+                Text(text = latest?.versionName ?: "-", style = MaterialTheme.typography.titleLarge)
                 Text(
                     text = if (state.updateAvailable) "Update available" else "You are up to date",
                     color = if (state.updateAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -41,16 +42,16 @@ fun UpdateCenterScreen(onBack: () -> Unit = {}) {
             }
         }
         Text(text = "Release Notes", style = MaterialTheme.typography.titleLarge)
-        (state.latest?.releaseNotes ?: emptyList()).forEach { note ->
+        (latest?.releaseNotes ?: emptyList()).forEach { note ->
             Text(text = "• $note", style = MaterialTheme.typography.bodyMedium)
         }
         Text(text = "Version History", style = MaterialTheme.typography.titleLarge)
         state.history.forEach { entry ->
             Text(text = entry, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (state.latest?.maintenance == true) {
+        if (latest?.maintenance == true) {
             Text(
-                text = state.latest.maintenanceMessage.ifBlank { "Maintenance in progress" },
+                text = latest.maintenanceMessage.ifBlank { "Maintenance in progress" },
                 color = MaterialTheme.colorScheme.error
             )
         }
