@@ -105,7 +105,7 @@ fun PlayerSettingsScreen(onBack: () -> Unit = {}) {
                 )
                 SettingsToggleRow(
                     title = "Skip Intro Otomatis",
-                    subtitle = "Aktifkan opsi lewati intro di pemutar",
+                    description = "Aktifkan opsi lewati intro di pemutar",
                     checked = settings.skipIntro,
                     onCheckedChange = { AppSettingsStore.updateSkipIntro(it) }
                 )
