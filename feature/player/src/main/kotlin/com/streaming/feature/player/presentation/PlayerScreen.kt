@@ -457,7 +457,7 @@ fun PlayerScreen(
             }
 
             // Locked Right-Side Translucent Settings Overlay Panel
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = showSettingsPanel,
                 enter = fadeIn() + slideInHorizontally { it / 2 },
                 exit = fadeOut() + slideOutHorizontally { it / 2 },
