@@ -54,9 +54,9 @@ private val bottomDestinations = listOf(
 @Composable
 fun PhoneBottomBar(
     currentRoute: String,
+    onNavigate: (String) -> Unit,
     selectedHomeTab: String = "all",
-    onSelectHomeTab: (String) -> Unit = {},
-    onNavigate: (String) -> Unit
+    onSelectHomeTab: (String) -> Unit = {}
 ) {
     Surface(
         color = SurfaceDark,
