@@ -49,6 +49,7 @@ import com.streaming.core.designsystem.theme.OutlineDark
 import com.streaming.core.designsystem.theme.PrimaryDark
 import com.streaming.core.designsystem.theme.Spacing
 import com.streaming.core.designsystem.theme.SurfaceDark
+import com.streaming.core.network.newtv.NewTvSession
 import com.streaming.feature.updatecenter.presentation.UpdateCheckPopup
 import com.streaming.platform.phone.components.ProviderSheet
 import com.streaming.platform.shared.OtpGate
@@ -71,6 +72,7 @@ private fun PhoneAppContent() {
     var showProviders by remember { mutableStateOf(false) }
     var selectedProvider by remember { mutableStateOf("All Providers") }
     var showExitDialog by remember { mutableStateOf(false) }
+    var activeHomeTab by remember { mutableStateOf(NewTvSession.activeHomeTab) }
 
     // Fixed: includes PhoneRoute.PROFILE (tab 5) so bottom bar never disappears on Profile tab
     val showBottomBar = currentRoute in setOf(
@@ -101,19 +103,35 @@ private fun PhoneAppContent() {
             containerColor = BackgroundDark,
             bottomBar = {
                 if (showBottomBar) {
-                    PhoneBottomBar(currentRoute = currentRoute, onNavigate = { route ->
-                        navController.navigate(route) {
-                            popUpTo(PhoneRoute.HOME) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                    PhoneBottomBar(
+                        currentRoute = currentRoute,
+                        selectedHomeTab = activeHomeTab,
+                        onSelectHomeTab = { tabId ->
+                            activeHomeTab = tabId
+                            NewTvSession.activeHomeTab = tabId
+                            if (currentRoute != PhoneRoute.HOME) {
+                                navController.navigate(PhoneRoute.HOME) {
+                                    popUpTo(PhoneRoute.HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        },
+                        onNavigate = { route ->
+                            navController.navigate(route) {
+                                popUpTo(PhoneRoute.HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
-                    })
+                    )
                 }
             }
         ) { padding ->
             PhoneNavGraph(
                 navController = navController,
                 modifier = Modifier.padding(padding),
+                selectedHomeTab = activeHomeTab,
                 onOpenDrawer = { scope.launch { drawerState.open() } },
                 onOpenProviders = { showProviders = true }
             )

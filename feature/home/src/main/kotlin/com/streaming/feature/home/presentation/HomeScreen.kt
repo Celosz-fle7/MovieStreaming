@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -58,10 +59,16 @@ fun HomeScreen(
     onOpenCatalog: (String) -> Unit = {},
     onOpenDetail: (String) -> Unit = onOpenContent,
     showHeroBanner: Boolean = false,
-    isTv: Boolean = false
+    isTv: Boolean = false,
+    selectedTabOverride: String? = null
 ) {
     val viewModel = remember { HomeViewModel() }
     val state by viewModel.state.collectAsState()
+    LaunchedEffect(selectedTabOverride) {
+        if (selectedTabOverride != null && selectedTabOverride != state.selectedTabId) {
+            viewModel.dispatch(HomeIntent.SelectTab(selectedTabOverride))
+        }
+    }
     val sections = state.sectionsByTab[state.selectedTabId].orEmpty()
 
     Box(
@@ -187,13 +194,7 @@ fun HomeScreen(
                         )
                     }
                 }
-                item(key = "mobile-tabs") {
-                    HomeTabs(
-                        tabs = state.tabs,
-                        selectedTabId = state.selectedTabId,
-                        onSelect = { viewModel.dispatch(HomeIntent.SelectTab(it)) }
-                    )
-                }
+
             }
 
             when {

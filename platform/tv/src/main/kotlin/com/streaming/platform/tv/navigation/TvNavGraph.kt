@@ -131,7 +131,14 @@ fun TvNavGraph(navController: NavHostController) {
                 onOpenSettings = { navController.navigate(TvRoute.SETTINGS) },
                 onOpenAccount = { navController.navigate("settings/account") },
                 onOpenUpdateCenter = { navController.navigate(TvRoute.UPDATE_CENTER) },
-                onOpenHelp = { navController.navigate(TvRoute.HELP) }
+                onOpenHelp = { navController.navigate(TvRoute.HELP) },
+                onNavigate = { route ->
+                    if (route.startsWith("settings/account") || route == TvRoute.UPDATE_CENTER || route == TvRoute.HELP) {
+                        navController.navigate(route)
+                    } else {
+                        navController.navigate(TvRoute.SETTINGS)
+                    }
+                }
             )
         }
         composable(TvRoute.HELP) {

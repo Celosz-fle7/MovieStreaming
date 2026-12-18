@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -53,7 +55,7 @@ fun ProviderSelector(
             val selected = provider.id == selectedProviderId
             val interactionSource = remember { MutableInteractionSource() }
             val focused by interactionSource.collectIsFocusedAsState()
-            val shape = RoundedCornerShape(14.dp)
+            val shape = RoundedCornerShape(50)
             val borderColor = when {
                 focused -> FocusGlowIndigo
                 selected -> PrimaryDark
@@ -63,37 +65,37 @@ fun ProviderSelector(
 
             Row(
                 modifier = Modifier
-                    .height(if (compact) 40.dp else 44.dp)
+                    .height(if (compact) 44.dp else 52.dp)
+                    .widthIn(min = if (compact) 108.dp else 128.dp)
                     .then(
                         if (selected || focused) {
                             Modifier.shadow(
-                                elevation = 8.dp,
+                                elevation = 10.dp,
                                 shape = shape,
-                                ambientColor = FocusGlowIndigo.copy(alpha = 0.45f),
-                                spotColor = PrimaryDark.copy(alpha = 0.55f)
+                                ambientColor = FocusGlowIndigo.copy(alpha = 0.5f),
+                                spotColor = PrimaryDark.copy(alpha = 0.6f)
                             )
                         } else Modifier
                     )
                     .clip(shape)
-                    .background(
-                        if (selected) Color(0xFF1A2438) else SurfaceDark
-                    )
+                    .background(if (selected) Color(0xFF1A2438) else SurfaceDark)
                     .border(borderWidth, borderColor, shape)
                     .clickable(
                         interactionSource = interactionSource,
                         indication = null,
                         onClick = { onSelect(provider.id) }
                     )
-                    .padding(horizontal = if (compact) 14.dp else 16.dp),
+                    .padding(horizontal = if (compact) 16.dp else 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.Center
             ) {
                 if (provider.imageUrl.isNotBlank()) {
                     Box(
                         modifier = Modifier
-                            .size(if (compact) 20.dp else 22.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color.Black.copy(alpha = 0.35f))
+                            .size(if (compact) 24.dp else 30.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.35f)),
+                        contentAlignment = Alignment.Center
                     ) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
@@ -105,12 +107,14 @@ fun ProviderSelector(
                             modifier = Modifier.matchParentSize()
                         )
                     }
+                    Box(modifier = Modifier.padding(start = 8.dp))
                 }
                 Text(
                     text = if (provider.id == "nf") "NETFLIX" else provider.name,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                     color = if (selected || focused) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                     maxLines = 1
                 )
             }

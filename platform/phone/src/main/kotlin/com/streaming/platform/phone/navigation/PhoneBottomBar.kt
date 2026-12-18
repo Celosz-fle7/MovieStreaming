@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,24 +34,28 @@ import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.theme.PrimaryDark
 import com.streaming.core.designsystem.theme.SurfaceDark
 
-data class PhoneBottomDestination(
-    val route: String,
+private data class PhoneBottomDestination(
+    val id: String,
     val label: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val homeTabId: String? = null,
+    val route: String = PhoneRoute.HOME
 )
 
-// Locked 5-tab mobile bottom navbar: Home, Discover, My List, Downloads, Profile
+// 5-tab mobile bottom navbar: Browse (All), TV Series, Movies, List, Profile
 private val bottomDestinations = listOf(
-    PhoneBottomDestination(PhoneRoute.HOME, "Home", Icons.Rounded.Home),
-    PhoneBottomDestination(PhoneRoute.DISCOVER, "Discover", Icons.Rounded.Explore),
-    PhoneBottomDestination(PhoneRoute.MY_LIST, "My List", Icons.Rounded.Bookmark),
-    PhoneBottomDestination(PhoneRoute.DOWNLOADS, "Downloads", Icons.Rounded.Download),
-    PhoneBottomDestination(PhoneRoute.PROFILE, "Profile", Icons.Rounded.Person)
+    PhoneBottomDestination("browse", "Browse", Icons.Rounded.Explore, homeTabId = "all", route = PhoneRoute.HOME),
+    PhoneBottomDestination("tv", "TV Series", Icons.Rounded.LiveTv, homeTabId = "tv", route = PhoneRoute.HOME),
+    PhoneBottomDestination("movie", "Movies", Icons.Rounded.Movie, homeTabId = "movie", route = PhoneRoute.HOME),
+    PhoneBottomDestination("list", "List", Icons.Rounded.Bookmark, route = PhoneRoute.MY_LIST),
+    PhoneBottomDestination("profile", "Profile", Icons.Rounded.Person, route = PhoneRoute.PROFILE)
 )
 
 @Composable
 fun PhoneBottomBar(
     currentRoute: String,
+    selectedHomeTab: String = "all",
+    onSelectHomeTab: (String) -> Unit = {},
     onNavigate: (String) -> Unit
 ) {
     Surface(
@@ -69,12 +73,23 @@ fun PhoneBottomBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             bottomDestinations.forEach { destination ->
-                val selected = currentRoute == destination.route
+                val selected = if (destination.homeTabId != null) {
+                    currentRoute == PhoneRoute.HOME && selectedHomeTab == destination.homeTabId
+                } else {
+                    currentRoute == destination.route
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
-                        .clickable { onNavigate(destination.route) }
+                        .clickable {
+                            val tab = destination.homeTabId
+                            if (tab != null) {
+                                onSelectHomeTab(tab)
+                            } else {
+                                onNavigate(destination.route)
+                            }
+                        }
                         .padding(vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {

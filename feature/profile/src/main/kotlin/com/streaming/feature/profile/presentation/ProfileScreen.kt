@@ -74,7 +74,8 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
     onOpenUpdateCenter: () -> Unit = {},
-    onOpenHelp: () -> Unit = {}
+    onOpenHelp: () -> Unit = {},
+    onNavigate: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -173,14 +174,14 @@ fun ProfileScreen(
                     icon = Icons.Filled.Palette,
                     title = "Tampilan & Tema",
                     subtitle = "Gelap / Dark Mode",
-                    onClick = onOpenSettings
+                    onClick = { onNavigate("settings/appearance") }
                 )
                 GroupDivider()
                 MenuRowItem(
                     icon = Icons.Filled.PlayArrow,
                     title = "Pemutar Video",
                     subtitle = "Kualitas, Audio, Subtitle",
-                    onClick = onOpenSettings
+                    onClick = { onNavigate("settings/player") }
                 )
             }
 
@@ -189,7 +190,7 @@ fun ProfileScreen(
                 MenuRowItem(
                     icon = Icons.Filled.NotificationsNone,
                     title = "Aplikasi & Notifikasi",
-                    onClick = onOpenSettings
+                    onClick = { onNavigate("settings/application") }
                 )
                 GroupDivider()
                 MenuRowItem(
@@ -205,7 +206,7 @@ fun ProfileScreen(
                 MenuRowItem(
                     icon = Icons.Filled.Layers,
                     title = "Provider & Katalog",
-                    onClick = onOpenSettings
+                    onClick = { onNavigate("settings/provider") }
                 )
                 GroupDivider()
                 MenuRowItem(

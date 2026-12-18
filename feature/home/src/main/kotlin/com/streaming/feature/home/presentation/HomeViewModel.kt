@@ -67,6 +67,7 @@ class HomeViewModel(
                 error = null
             )
         }
+        val hasExistingContent = state.sectionsByTab.isNotEmpty()
         viewModelScope.launch {
             when (val result = getHomeFeedUseCase(providerId, tabId)) {
                 is AppResult.Success -> {
@@ -87,7 +88,8 @@ class HomeViewModel(
                 AppResult.Loading -> Unit
             }
         }
-        return state.copy(loading = true, error = null)
+        // Stale-while-revalidate: keep existing content visible while fetching new provider/tab
+        return state.copy(loading = !hasExistingContent, error = null)
     }
 
     companion object {

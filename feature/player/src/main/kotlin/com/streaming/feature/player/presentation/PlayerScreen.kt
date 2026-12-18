@@ -2,6 +2,9 @@ package com.streaming.feature.player.presentation
 
 import android.util.TypedValue
 import android.view.ViewGroup
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.delay
 import androidx.media3.common.VideoSize
 import android.content.pm.ActivityInfo
@@ -183,15 +186,21 @@ fun PlayerScreen(
         }
     }
 
-    // Automatically rotate screen 3 seconds after playback starts based on video aspect ratio
+    // Enter true fullscreen landscape immediately on player open (like Netflix)
+    LaunchedEffect(Unit) {
+        if (activity != null) {
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    // If the playing video is explicitly portrait, switch cleanly to portrait after 2s
     LaunchedEffect(isVideoPlaying, detectedVideoWidth, detectedVideoHeight) {
-        if (isVideoPlaying && detectedVideoWidth > 0 && detectedVideoHeight > 0 && activity != null) {
-            delay(3000L)
-            activity.requestedOrientation = if (detectedVideoWidth > detectedVideoHeight) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            }
+        if (isVideoPlaying && detectedVideoWidth > 0 && detectedVideoHeight > detectedVideoWidth && activity != null) {
+            delay(2000L)
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
     }
     var selectedServer by remember { mutableStateOf(availableServers.first()) }
@@ -244,7 +253,11 @@ fun PlayerScreen(
                     )
                 )
             }
-            activity?.requestedOrientation = initialOrientation
+            activity?.let { act ->
+                act.requestedOrientation = initialOrientation
+                WindowCompat.getInsetsController(act.window, act.window.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
+            }
             exoPlayer.removeListener(listener)
             exoPlayer.release()
         }
@@ -390,6 +403,7 @@ fun PlayerScreen(
                     PlayerView(ctx).apply {
                         player = exoPlayer
                         useController = true
+                        findViewById<android.view.View>(androidx.media3.ui.R.id.exo_settings)?.visibility = android.view.View.GONE
                         subtitleView?.setFixedTextSize(
                             TypedValue.COMPLEX_UNIT_SP,
                             selectedSubtitleSize.sizeSp

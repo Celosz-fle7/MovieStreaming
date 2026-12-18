@@ -51,6 +51,7 @@ fun PhoneNavGraph(
     navController: NavHostController,
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
+    selectedHomeTab: String = "all",
     onOpenProviders: () -> Unit = {}
 ) {
     NavHost(
@@ -66,7 +67,8 @@ fun PhoneNavGraph(
                 onOpenProviders = onOpenProviders,
                 onOpenCatalog = { genre -> navController.navigate(PhoneRoute.catalog(genre)) },
                 showHeroBanner = false,
-                isTv = false
+                isTv = false,
+                selectedTabOverride = selectedHomeTab
             )
         }
         composable(PhoneRoute.DISCOVER) {
@@ -196,7 +198,8 @@ fun PhoneNavGraph(
                 onOpenSettings = { navController.navigate(PhoneRoute.SETTINGS) },
                 onOpenAccount = { navController.navigate(PhoneRoute.ACCOUNT) },
                 onOpenUpdateCenter = { navController.navigate(PhoneRoute.UPDATE_CENTER) },
-                onOpenHelp = { navController.navigate(PhoneRoute.HELP) }
+                onOpenHelp = { navController.navigate(PhoneRoute.HELP) },
+                onNavigate = { navController.navigate(it) }
             )
         }
         composable(PhoneRoute.UPDATE_CENTER) {
