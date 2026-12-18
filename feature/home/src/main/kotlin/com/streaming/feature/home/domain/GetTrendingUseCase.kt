@@ -5,5 +5,5 @@ import com.streaming.feature.home.presentation.HomeItem
 
 class GetTrendingUseCase {
     suspend operator fun invoke(): AppResult<List<HomeItem>> =
-        AppResult.Success(listOf(HomeItem("m1", "Night Horizon"), HomeItem("m2", "Silent City")))
+        AppResult.Success(emptyList())
 }

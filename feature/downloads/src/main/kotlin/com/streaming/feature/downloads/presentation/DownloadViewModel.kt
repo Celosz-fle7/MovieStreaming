@@ -3,7 +3,7 @@ package com.streaming.feature.downloads.presentation
 import com.streaming.core.mvi.MviViewModel
 
 class DownloadViewModel : MviViewModel<DownloadState, DownloadIntent, DownloadEffect>(
-    DownloadState(items = listOf(DownloadItem("d1", "Night Horizon", 45, "downloading"), DownloadItem("d2", "Silent City", 100, "completed")))
+    DownloadState(items = emptyList())
 ) {
     override fun reduce(state: DownloadState, intent: DownloadIntent): DownloadState = when (intent) {
         DownloadIntent.Load -> state.copy(loading = false)

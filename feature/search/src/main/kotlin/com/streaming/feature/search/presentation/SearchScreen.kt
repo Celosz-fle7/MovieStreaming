@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -28,10 +26,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,38 +39,55 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.streaming.core.common.sample.SampleCatalog
 import com.streaming.core.designsystem.components.MovieCard
 import com.streaming.core.designsystem.theme.BackgroundDark
 import com.streaming.core.designsystem.theme.PrimaryDark
 import com.streaming.core.designsystem.theme.Spacing
 import com.streaming.core.designsystem.theme.SurfaceDark
-
-private val searchFilters = listOf("Semua", "Film", "Serial TV", "Action", "Sci-Fi", "Drama", "Animation", "Crime", "Thriller")
+import com.streaming.core.network.newtv.NewTvClient
+import com.streaming.core.network.newtv.NewTvSearchItem
+import com.streaming.core.network.newtv.NewTvSession
+import kotlinx.coroutines.delay
 
 @Composable
 fun SearchScreen(
     onOpenContent: (String) -> Unit = {},
     onBack: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val client = remember { NewTvClient() }
     var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf("Semua") }
-    val results = remember(query, filter) {
-        val base = if (filter in setOf("Semua", "Film", "Serial TV")) {
-            SampleCatalog.search(query)
-        } else {
-            SampleCatalog.byGenre(filter).filter { item ->
-                query.isBlank() || item.title.lowercase().contains(query.trim().lowercase())
-            }
+    var results by remember { mutableStateOf<List<NewTvSearchItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf("Ketik judul film atau serial untuk mencari.") }
+
+    LaunchedEffect(query) {
+        NewTvSession.init(context)
+        val trimmed = query.trim()
+        if (trimmed.length < 2) {
+            results = emptyList()
+            loading = false
+            statusMessage = "Ketik minimal 2 karakter untuk mencari."
+            return@LaunchedEffect
         }
-        when (filter) {
-            "Film" -> base.filter { !it.isSeries }
-            "Serial TV" -> base.filter { it.isSeries }
-            else -> base
+        val activeToken = NewTvSession.token
+        if (activeToken.isNullOrBlank()) {
+            results = emptyList()
+            loading = false
+            statusMessage = "Sesi provider belum aktif. Buka tab Home terlebih dahulu."
+            return@LaunchedEffect
         }
+        loading = true
+        delay(350)
+        val response = runCatching {
+            client.search(trimmed, NewTvSession.ott, activeToken)
+        }.getOrNull()
+        results = response?.items.orEmpty()
+        statusMessage = if (results.isEmpty()) "Tidak ada hasil untuk \"$trimmed\"." else "${results.size} hasil ditemukan"
+        loading = false
     }
 
     Column(
@@ -131,7 +148,7 @@ fun SearchScreen(
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (query.isEmpty()) {
                                 Text(
-                                    text = "Cari film, serial, genre...",
+                                    text = "Cari film, serial...",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -152,71 +169,79 @@ fun SearchScreen(
                 }
             }
         }
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = Spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
-            rowItems(searchFilters, key = { it }) { option ->
-                val selected = option == filter
-                Text(
-                    text = option,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            if (selected) PrimaryDark else MaterialTheme.colorScheme.surfaceVariant
-                        )
-                        .clickable { filter = option }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(Spacing.md))
+
         Text(
-            text = if (query.isBlank()) "${results.size} judul untuk dijelajahi" else "${results.size} hasil untuk \"$query\"",
+            text = statusMessage,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = Spacing.lg)
         )
         Spacer(modifier = Modifier.height(Spacing.sm))
-        if (results.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text(
-                        text = "Tidak ada hasil",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Coba kata kunci atau filter lain.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+
+        when {
+            loading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = PrimaryDark)
                 }
             }
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.xl, top = Spacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
-            ) {
-                gridItems(results, key = { it.id }) { item ->
-                    MovieCard(
-                        title = item.title,
-                        subtitle = item.metaLine,
-                        badge = item.badge,
-                        imageUrl = item.posterUrl,
-                        rating = item.rating,
-                        width = 100.dp,
-                        height = 150.dp,
-                        onClick = { onOpenContent(item.id) }
-                    )
+            results.isEmpty() -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        modifier = Modifier.padding(horizontal = Spacing.xl)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Text(
+                            text = if (query.isBlank()) "Mulai Pencarian" else "Tidak ada hasil",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = statusMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            else -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.xl, top = Spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    gridItems(results, key = { it.id }) { item ->
+                        MovieCard(
+                            title = item.title,
+                            subtitle = "",
+                            badge = null,
+                            imageUrl = "",
+                            rating = "",
+                            width = 100.dp,
+                            height = 150.dp,
+                            onClick = { onOpenContent(item.id) }
+                        )
+                    }
                 }
             }
         }

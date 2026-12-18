@@ -25,6 +25,23 @@ import com.streaming.feature.profile.presentation.ProfileScreen
 import com.streaming.feature.search.presentation.SearchScreen
 import com.streaming.feature.settings.presentation.SettingsHomeScreen
 import com.streaming.feature.settings.presentation.account.AccountHomeScreen
+import com.streaming.feature.settings.presentation.account.devices.ConnectedDevicesScreen
+import com.streaming.feature.settings.presentation.account.overview.AccountOverviewScreen
+import com.streaming.feature.settings.presentation.account.parental.ParentalControlScreen
+import com.streaming.feature.settings.presentation.account.preferences.WatchPreferencesScreen
+import com.streaming.feature.settings.presentation.account.privacy.PrivacyScreen
+import com.streaming.feature.settings.presentation.account.profiles.ProfileManagementScreen
+import com.streaming.feature.settings.presentation.account.security.SecurityScreen
+import com.streaming.feature.settings.presentation.account.subscription.AccountSubscriptionScreen
+import com.streaming.feature.settings.presentation.account.support.AccountHelpScreen
+import com.streaming.feature.settings.presentation.appearance.AppearanceScreen
+import com.streaming.feature.settings.presentation.application.ApplicationSettingsScreen
+import com.streaming.feature.settings.presentation.catalog.CatalogSettingsScreen
+import com.streaming.feature.settings.presentation.datamanagement.DataSettingsScreen
+import com.streaming.feature.settings.presentation.filter.FilterSettingsScreen
+import com.streaming.feature.settings.presentation.genre.GenreSettingsScreen
+import com.streaming.feature.settings.presentation.player.PlayerSettingsScreen
+import com.streaming.feature.settings.presentation.provider.ProviderSettingsScreen
 import com.streaming.feature.splash.presentation.SplashScreen
 import com.streaming.feature.subscription.presentation.SubscriptionScreen
 import com.streaming.feature.updatecenter.presentation.UpdateCenterScreen
@@ -47,7 +64,9 @@ fun PhoneNavGraph(
                 onOpenDrawer = onOpenDrawer,
                 onOpenSearch = { navController.navigate(PhoneRoute.SEARCH) },
                 onOpenProviders = onOpenProviders,
-                onOpenCatalog = { genre -> navController.navigate(PhoneRoute.catalog(genre)) }
+                onOpenCatalog = { genre -> navController.navigate(PhoneRoute.catalog(genre)) },
+                showHeroBanner = false,
+                isTv = false
             )
         }
         composable(PhoneRoute.DISCOVER) {
@@ -110,14 +129,75 @@ fun PhoneNavGraph(
                 onBack = { navController.popBackStack() }
             )
         }
+        // Registered Settings category routes (fixes navigation crashes)
+        composable("settings/appearance") {
+            AppearanceScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/player") {
+            PlayerSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/application") {
+            ApplicationSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/data-management") {
+            DataSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/provider") {
+            ProviderSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/catalog") {
+            CatalogSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/genre") {
+            GenreSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/filter") {
+            FilterSettingsScreen(onBack = { navController.popBackStack() })
+        }
+
         composable(PhoneRoute.ACCOUNT) {
             AccountHomeScreen(
                 onOpenSection = { navController.navigate("settings/account/$it") },
                 onBack = { navController.popBackStack() }
             )
         }
+        // Registered Account sub-routes (fixes navigation crashes)
+        composable("settings/account/overview") {
+            AccountOverviewScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/profiles") {
+            ProfileManagementScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/subscription") {
+            AccountSubscriptionScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/security") {
+            SecurityScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/devices") {
+            ConnectedDevicesScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/parental") {
+            ParentalControlScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/privacy") {
+            PrivacyScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/preferences") {
+            WatchPreferencesScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/support") {
+            AccountHelpScreen(onBack = { navController.popBackStack() })
+        }
+
         composable(PhoneRoute.PROFILE) {
-            ProfileScreen(onBack = { navController.popBackStack() })
+            ProfileScreen(
+                onBack = { navController.popBackStack() },
+                onOpenSettings = { navController.navigate(PhoneRoute.SETTINGS) },
+                onOpenAccount = { navController.navigate(PhoneRoute.ACCOUNT) },
+                onOpenUpdateCenter = { navController.navigate(PhoneRoute.UPDATE_CENTER) },
+                onOpenHelp = { navController.navigate(PhoneRoute.HELP) }
+            )
         }
         composable(PhoneRoute.UPDATE_CENTER) {
             UpdateCenterScreen(onBack = { navController.popBackStack() })

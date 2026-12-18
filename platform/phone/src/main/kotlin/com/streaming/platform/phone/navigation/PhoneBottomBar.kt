@@ -17,7 +17,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.theme.PrimaryDark
@@ -39,12 +40,13 @@ data class PhoneBottomDestination(
     val icon: ImageVector
 )
 
+// Locked 5-tab mobile bottom navbar: Home, Discover, My List, Downloads, Profile
 private val bottomDestinations = listOf(
     PhoneBottomDestination(PhoneRoute.HOME, "Home", Icons.Rounded.Home),
     PhoneBottomDestination(PhoneRoute.DISCOVER, "Discover", Icons.Rounded.Explore),
     PhoneBottomDestination(PhoneRoute.MY_LIST, "My List", Icons.Rounded.Bookmark),
     PhoneBottomDestination(PhoneRoute.DOWNLOADS, "Downloads", Icons.Rounded.Download),
-    PhoneBottomDestination(PhoneRoute.SETTINGS, "Settings", Icons.Rounded.Settings)
+    PhoneBottomDestination(PhoneRoute.PROFILE, "Profile", Icons.Rounded.Person)
 )
 
 @Composable
@@ -54,7 +56,7 @@ fun PhoneBottomBar(
 ) {
     Surface(
         color = SurfaceDark,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         shadowElevation = 16.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -81,7 +83,7 @@ fun PhoneBottomBar(
                             .width(44.dp)
                             .height(28.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(if (selected) PrimaryDark.copy(alpha = 0.18f) else Color.Transparent),
+                            .background(if (selected) PrimaryDark.copy(alpha = 0.2f) else Color.Transparent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -94,7 +96,8 @@ fun PhoneBottomBar(
                     Text(
                         text = destination.label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (selected) PrimaryDark else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

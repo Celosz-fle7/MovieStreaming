@@ -14,8 +14,18 @@ import com.streaming.feature.mylist.presentation.MyListScreen
 import com.streaming.feature.player.presentation.PlayerScreen
 import com.streaming.feature.profile.presentation.ProfileScreen
 import com.streaming.feature.search.presentation.SearchScreen
-import com.streaming.feature.settings.presentation.SettingsHomeScreen
+import com.streaming.feature.settings.presentation.account.AccountHomeScreen
+import com.streaming.feature.settings.presentation.account.devices.ConnectedDevicesScreen
+import com.streaming.feature.settings.presentation.account.overview.AccountOverviewScreen
+import com.streaming.feature.settings.presentation.account.parental.ParentalControlScreen
+import com.streaming.feature.settings.presentation.account.preferences.WatchPreferencesScreen
+import com.streaming.feature.settings.presentation.account.privacy.PrivacyScreen
+import com.streaming.feature.settings.presentation.account.profiles.ProfileManagementScreen
+import com.streaming.feature.settings.presentation.account.security.SecurityScreen
+import com.streaming.feature.settings.presentation.account.subscription.AccountSubscriptionScreen
+import com.streaming.feature.settings.presentation.account.support.AccountHelpScreen
 import com.streaming.feature.updatecenter.presentation.UpdateCenterScreen
+import com.streaming.platform.tv.layout.TvSettingsLayout
 
 @Composable
 fun TvNavGraph(navController: NavHostController) {
@@ -24,7 +34,9 @@ fun TvNavGraph(navController: NavHostController) {
             HomeScreen(
                 onOpenContent = { navController.navigate(TvRoute.detail(it)) },
                 onOpenDetail = { navController.navigate(TvRoute.detail(it)) },
-                onOpenCatalog = { genre -> navController.navigate(TvRoute.catalog(genre)) }
+                onOpenCatalog = { genre -> navController.navigate(TvRoute.catalog(genre)) },
+                showHeroBanner = true,
+                isTv = true
             )
         }
         composable(TvRoute.CATALOG) {
@@ -75,10 +87,52 @@ fun TvNavGraph(navController: NavHostController) {
             UpdateCenterScreen(onBack = { navController.popBackStack() })
         }
         composable(TvRoute.SETTINGS) {
-            SettingsHomeScreen(onNavigate = { navController.navigate(it) })
+            TvSettingsLayout(
+                onNavigate = { navController.navigate(it) },
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable("settings/account") {
+            AccountHomeScreen(
+                onOpenSection = { navController.navigate("settings/account/$it") },
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable("settings/account/overview") {
+            AccountOverviewScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/profiles") {
+            ProfileManagementScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/subscription") {
+            AccountSubscriptionScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/security") {
+            SecurityScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/devices") {
+            ConnectedDevicesScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/parental") {
+            ParentalControlScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/privacy") {
+            PrivacyScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/preferences") {
+            WatchPreferencesScreen(onBack = { navController.popBackStack() })
+        }
+        composable("settings/account/support") {
+            AccountHelpScreen(onBack = { navController.popBackStack() })
         }
         composable(TvRoute.PROFILE) {
-            ProfileScreen(onBack = { navController.popBackStack() })
+            ProfileScreen(
+                onBack = { navController.popBackStack() },
+                onOpenSettings = { navController.navigate(TvRoute.SETTINGS) },
+                onOpenAccount = { navController.navigate("settings/account") },
+                onOpenUpdateCenter = { navController.navigate(TvRoute.UPDATE_CENTER) },
+                onOpenHelp = { navController.navigate(TvRoute.HELP) }
+            )
         }
         composable(TvRoute.HELP) {
             HelpHomeScreen(onBack = { navController.popBackStack() })

@@ -1,29 +1,53 @@
 package com.streaming.feature.player.presentation
 
+import android.util.TypedValue
 import android.view.ViewGroup
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.focusGroup
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,10 +63,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -50,11 +76,15 @@ import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.streaming.core.designsystem.components.MovieCard
 import com.streaming.core.designsystem.theme.BackgroundDark
+import com.streaming.core.designsystem.theme.FocusGlowIndigo
+import com.streaming.core.designsystem.theme.OutlineDark
 import com.streaming.core.designsystem.theme.PrimaryDark
 import com.streaming.core.designsystem.theme.Spacing
+import com.streaming.core.designsystem.theme.SurfaceDark
 import com.streaming.core.network.newtv.NewTvClient
 import com.streaming.core.network.newtv.NewTvEpisode
 import com.streaming.core.network.newtv.NewTvPost
@@ -70,6 +100,28 @@ private data class PlayerSuggestion(
     val meta: String
 )
 
+private val availableServers = listOf(
+    "Server 1 (Cepat)",
+    "Server 2 (Cadangan HD)",
+    "Server 3 (Global)"
+)
+
+private val availableAudioTracks = listOf(
+    "Bahasa Indonesia (5.1)",
+    "English (Stereo)",
+    "Original Audio"
+)
+
+private val availableSubtitles = listOf(
+    "Bahasa Indonesia",
+    "English",
+    "Off"
+)
+
+private val availableQualities = listOf("Auto", "1080p", "720p", "480p")
+private val availableSpeeds = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(
     contentId: String = "",
@@ -82,6 +134,8 @@ fun PlayerScreen(
     val exoPlayer = remember {
         ExoPlayer.Builder(context).build().apply { playWhenReady = true }
     }
+    var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
+
     var post by remember { mutableStateOf<NewTvPost?>(null) }
     var episodes by remember { mutableStateOf<List<NewTvEpisode>>(emptyList()) }
     var suggestions by remember { mutableStateOf<List<PlayerSuggestion>>(emptyList()) }
@@ -94,6 +148,30 @@ fun PlayerScreen(
     var playerError by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
 
+    // Locked Player Settings Overlay State
+    var showSettingsPanel by remember { mutableStateOf(false) }
+    val overlayCloseFocusRequester = remember { FocusRequester() }
+
+    // TV remote Back closes the right-side settings overlay before exiting the player
+    BackHandler(enabled = showSettingsPanel) {
+        showSettingsPanel = false
+    }
+
+    LaunchedEffect(showSettingsPanel) {
+        if (showSettingsPanel) {
+            runCatching { overlayCloseFocusRequester.requestFocus() }
+        }
+    }
+    var selectedServer by remember { mutableStateOf(availableServers.first()) }
+    var selectedAudioTrack by remember { mutableStateOf(availableAudioTracks.first()) }
+    var selectedAudioMode by remember { mutableStateOf(AudioMode.CINEMA) }
+    var selectedSubtitle by remember { mutableStateOf(availableSubtitles.first()) }
+    var selectedSubtitleSize by remember { mutableStateOf(SubtitleSize.MEDIUM) }
+    var selectedQuality by remember { mutableStateOf("Auto") }
+    var selectedSpeed by remember { mutableStateOf(1.0f) }
+    var selectedAspectMode by remember { mutableStateOf(VideoAspectMode.FIT) }
+    var skipIntroEnabled by remember { mutableStateOf(true) }
+
     DisposableEffect(Unit) {
         val listener = object : Player.Listener {
             override fun onPlayerError(err: PlaybackException) {
@@ -104,6 +182,26 @@ fun PlayerScreen(
         onDispose {
             exoPlayer.removeListener(listener)
             exoPlayer.release()
+        }
+    }
+
+    // Apply live playback settings to ExoPlayer / PlayerView
+    LaunchedEffect(selectedSpeed) {
+        exoPlayer.setPlaybackSpeed(selectedSpeed)
+    }
+
+    LaunchedEffect(selectedSubtitleSize, playerViewRef) {
+        playerViewRef?.subtitleView?.setFixedTextSize(
+            TypedValue.COMPLEX_UNIT_SP,
+            selectedSubtitleSize.sizeSp
+        )
+    }
+
+    LaunchedEffect(selectedAspectMode, playerViewRef) {
+        playerViewRef?.resizeMode = when (selectedAspectMode) {
+            VideoAspectMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            VideoAspectMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+            VideoAspectMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
         }
     }
 
@@ -203,17 +301,25 @@ fun PlayerScreen(
                     PlayerView(ctx).apply {
                         player = exoPlayer
                         useController = true
+                        subtitleView?.setFixedTextSize(
+                            TypedValue.COMPLEX_UNIT_SP,
+                            selectedSubtitleSize.sizeSp
+                        )
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
                         )
+                        playerViewRef = this
                     }
                 },
                 modifier = Modifier.fillMaxSize()
             )
+
+            // Top bar: Back, Title, Quality Badge, More (⋮)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .align(Alignment.TopCenter)
                     .padding(Spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -221,7 +327,8 @@ fun PlayerScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.55f))
+                        .background(SurfaceDark.copy(alpha = 0.78f))
+                        .border(1.dp, OutlineDark, CircleShape)
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
@@ -234,21 +341,90 @@ fun PlayerScreen(
                 }
                 Spacer(modifier = Modifier.width(Spacing.sm))
                 Text(
-                    text = post?.title?.ifBlank { "Memutar video" } ?: "Memutar video",
+                    text = listOfNotNull(
+                        post?.title?.takeIf { it.isNotBlank() } ?: "Memutar video",
+                        currentEpTitle.takeIf { it.isNotBlank() }
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
-                        .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = Spacing.sm, vertical = 4.dp)
+                        .background(SurfaceDark.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = Spacing.sm, vertical = 5.dp)
+                )
+                Spacer(modifier = Modifier.width(Spacing.sm))
+                Text(
+                    text = if (selectedAudioMode == AudioMode.CINEMA) "HD • BIOSKOP" else "HD • STEREO",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    modifier = Modifier
+                        .background(SurfaceDark.copy(alpha = 0.78f), RoundedCornerShape(50))
+                        .border(1.dp, OutlineDark, RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+                Spacer(modifier = Modifier.width(Spacing.xs))
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(if (showSettingsPanel) PrimaryDark else SurfaceDark.copy(alpha = 0.78f))
+                        .border(
+                            1.5.dp,
+                            if (showSettingsPanel) FocusGlowIndigo else OutlineDark,
+                            CircleShape
+                        )
+                        .clickable { showSettingsPanel = !showSettingsPanel },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = "Pengaturan Lain",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            // Quick-setting pill bar (Server, Audio, Subtitle, More ⋮)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 52.dp, start = Spacing.md, end = Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PlayerQuickPill(
+                    icon = Icons.Filled.Dns,
+                    label = "Server",
+                    active = showSettingsPanel,
+                    onClick = { showSettingsPanel = true }
+                )
+                PlayerQuickPill(
+                    icon = Icons.Filled.VolumeUp,
+                    label = "Audio",
+                    active = false,
+                    onClick = { showSettingsPanel = true }
+                )
+                PlayerQuickPill(
+                    icon = Icons.Filled.ClosedCaption,
+                    label = "Subtitle",
+                    active = false,
+                    onClick = { showSettingsPanel = true }
+                )
+                PlayerQuickPill(
+                    icon = Icons.Filled.MoreVert,
+                    label = "More",
+                    active = showSettingsPanel,
+                    onClick = { showSettingsPanel = !showSettingsPanel }
                 )
             }
+
             val shownError = playerError ?: error
             if (loading) {
                 CircularProgressIndicator(
-                    color = Color.White,
+                    color = PrimaryDark,
                     modifier = Modifier.align(Alignment.Center)
                 )
             } else if (shownError != null) {
@@ -267,19 +443,224 @@ fun PlayerScreen(
                     Text(
                         text = "Coba lagi",
                         style = MaterialTheme.typography.labelLarge,
-                        color = PrimaryDark,
+                        color = Color.White,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(PrimaryDark)
                             .clickable {
                                 playerError = null
                                 reloadKey += 1
                             }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = 18.dp, vertical = 8.dp)
                     )
                 }
             }
+
+            // Locked Right-Side Translucent Settings Overlay Panel
+            AnimatedVisibility(
+                visible = showSettingsPanel,
+                enter = fadeIn() + slideInHorizontally { it / 2 },
+                exit = fadeOut() + slideOutHorizontally { it / 2 },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .padding(Spacing.md)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = SurfaceDark.copy(alpha = 0.94f),
+                    shadowElevation = 18.dp,
+                    modifier = Modifier
+                        .widthIn(min = 270.dp, max = 330.dp)
+                        .fillMaxHeight()
+                        .border(1.dp, OutlineDark, RoundedCornerShape(18.dp))
+                        .focusGroup()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Pengaturan Pemutar",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.1f))
+                                    .focusRequester(overlayCloseFocusRequester)
+                                    .clickable { showSettingsPanel = false },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Tutup",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        // 1. Pilih Server
+                        SettingsSectionTitle("Pilih Server")
+                        availableServers.forEach { server ->
+                            SelectableRowItem(
+                                label = server,
+                                selected = server == selectedServer,
+                                onClick = {
+                                    selectedServer = server
+                                    reloadKey += 1
+                                }
+                            )
+                        }
+
+                        Divider(color = OutlineDark)
+
+                        // 2. Mode Audio & Bahasa
+                        SettingsSectionTitle("Mode Audio & Bahasa")
+                        availableAudioTracks.forEach { track ->
+                            SelectableRowItem(
+                                label = track,
+                                selected = track == selectedAudioTrack,
+                                onClick = { selectedAudioTrack = track }
+                            )
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            AudioMode.entries.forEach { mode ->
+                                OptionChip(
+                                    label = mode.label,
+                                    selected = mode == selectedAudioMode,
+                                    onClick = { selectedAudioMode = mode }
+                                )
+                            }
+                        }
+
+                        Divider(color = OutlineDark)
+
+                        // 3. Subtitle & Ukuran Teks Subtitle
+                        SettingsSectionTitle("Subtitle")
+                        availableSubtitles.forEach { sub ->
+                            SelectableRowItem(
+                                label = if (sub == "Off") "Off" else "$sub (Text)",
+                                selected = sub == selectedSubtitle,
+                                onClick = { selectedSubtitle = sub }
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Ukuran Teks Subtitle",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "Aa",
+                                fontSize = selectedSubtitleSize.sizeSp.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier
+                                    .background(BackgroundDark, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            SubtitleSize.entries.forEach { size ->
+                                OptionChip(
+                                    label = size.label,
+                                    selected = size == selectedSubtitleSize,
+                                    onClick = { selectedSubtitleSize = size }
+                                )
+                            }
+                        }
+
+                        Divider(color = OutlineDark)
+
+                        // 4. Pengaturan Lain (⋮)
+                        SettingsSectionTitle("Pengaturan Lain (⋮)")
+                        Text(
+                            text = "Kualitas Video",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            availableQualities.forEach { q ->
+                                OptionChip(
+                                    label = q,
+                                    selected = q == selectedQuality,
+                                    onClick = { selectedQuality = q }
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Kecepatan Putar",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            availableSpeeds.forEach { spd ->
+                                OptionChip(
+                                    label = "${spd}x",
+                                    selected = spd == selectedSpeed,
+                                    onClick = { selectedSpeed = spd }
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Rasio Layar",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            VideoAspectMode.entries.forEach { mode ->
+                                OptionChip(
+                                    label = mode.label,
+                                    selected = mode == selectedAspectMode,
+                                    onClick = { selectedAspectMode = mode }
+                                )
+                            }
+                        }
+
+                        SelectableRowItem(
+                            label = "Skip Intro (${if (skipIntroEnabled) "Aktif" else "Mati"})",
+                            selected = skipIntroEnabled,
+                            onClick = { skipIntroEnabled = !skipIntroEnabled }
+                        )
+                    }
+                }
+            }
         }
+
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -303,7 +684,7 @@ fun PlayerScreen(
                         val meta = listOfNotNull(
                             post?.year?.takeIf { it.isNotBlank() },
                             post?.runtime?.takeIf { it.isNotBlank() },
-                            currentEpTitle?.takeIf { it.isNotBlank() }
+                            currentEpTitle.takeIf { it.isNotBlank() }
                         ).joinToString(" · ")
                         if (meta.isNotBlank()) {
                             Text(
@@ -331,7 +712,12 @@ fun PlayerScreen(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     if (selected) PrimaryDark.copy(alpha = 0.22f)
-                                    else MaterialTheme.colorScheme.surface
+                                    else SurfaceDark
+                                )
+                                .border(
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) FocusGlowIndigo else OutlineDark,
+                                    shape = RoundedCornerShape(12.dp)
                                 )
                                 .clickable { currentPlayId = episode.id }
                                 .padding(horizontal = Spacing.md, vertical = Spacing.sm),
@@ -378,7 +764,7 @@ fun PlayerScreen(
                 if (suggestions.isNotEmpty()) {
                     item(key = "suggestions-header") {
                         Text(
-                            text = "Saran Konten Lain",
+                            text = "Saran Konten Serupa",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.padding(top = Spacing.sm)
@@ -403,6 +789,112 @@ fun PlayerScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlayerQuickPill(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (active) PrimaryDark else SurfaceDark.copy(alpha = 0.85f))
+            .border(1.dp, if (active) FocusGlowIndigo else OutlineDark, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun SettingsSectionTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = Color.White
+    )
+}
+
+@Composable
+private fun SelectableRowItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) PrimaryDark else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun OptionChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) PrimaryDark else BackgroundDark)
+            .border(
+                width = 1.dp,
+                color = if (selected) FocusGlowIndigo else OutlineDark,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+        )
     }
 }
 

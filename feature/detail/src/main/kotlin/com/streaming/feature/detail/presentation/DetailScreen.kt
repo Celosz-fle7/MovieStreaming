@@ -1,6 +1,8 @@
 package com.streaming.feature.detail.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +54,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.streaming.core.common.sample.SampleCatalog
 import com.streaming.core.designsystem.components.MovieCard
 import com.streaming.core.designsystem.components.MoviePoster
 import com.streaming.core.designsystem.theme.BackgroundDark
@@ -142,19 +143,20 @@ fun DetailScreen(
         loading = false
     }
 
-    val sample = remember(contentId) { SampleCatalog.all.firstOrNull { it.id == contentId } }
-    val displayTitle = post?.title?.takeIf { it.isNotBlank() } ?: sample?.title ?: "Detail Konten"
-    val backdropUrl = post?.let { client.posterUrl(it.posterTemplate, it.mainId) } ?: sample?.posterUrl.orEmpty()
-    val metaLine = post?.let { p -> listOf(p.year, p.runtime).filter { it.isNotBlank() }.joinToString(" · ") }
-        ?: sample?.metaLine.orEmpty()
-    val ua = post?.ua?.takeIf { it.isNotBlank() } ?: sample?.badge.orEmpty()
-    val overview = post?.desc?.takeIf { it.isNotBlank() } ?: sample?.overview.orEmpty()
-    val genres = post?.genres?.takeIf { it.isNotEmpty() } ?: sample?.genres.orEmpty()
+    val displayTitle = post?.title?.takeIf { it.isNotBlank() } ?: "Detail Konten"
+    val backdropUrl = post?.let { client.posterUrl(it.posterTemplate, it.mainId) }.orEmpty()
+    val metaLine = post?.let { p -> listOf(p.year, p.runtime).filter { it.isNotBlank() }.joinToString(" · ") }.orEmpty()
+    val ua = post?.ua?.takeIf { it.isNotBlank() }.orEmpty()
+    val overview = post?.desc?.takeIf { it.isNotBlank() }.orEmpty()
+    val genres = post?.genres?.takeIf { it.isNotEmpty() }.orEmpty()
+
+    BackHandler(onBack = onBack)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
+            .focusGroup()
     ) {
         Column(
             modifier = Modifier

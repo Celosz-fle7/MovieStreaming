@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -33,17 +33,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.streaming.core.designsystem.components.ContentItem
-import com.streaming.core.designsystem.theme.AccentPink
 import com.streaming.core.designsystem.theme.BackgroundDark
 import com.streaming.core.designsystem.theme.OutlineDark
-import com.streaming.core.designsystem.theme.PrimaryDark
 import com.streaming.core.designsystem.theme.Spacing
 import com.streaming.core.designsystem.theme.SurfaceDark
 import com.streaming.feature.home.presentation.components.ContinueWatchingSection
@@ -61,7 +56,9 @@ fun HomeScreen(
     onOpenSearch: () -> Unit = {},
     onOpenProviders: () -> Unit = {},
     onOpenCatalog: (String) -> Unit = {},
-    onOpenDetail: (String) -> Unit = onOpenContent
+    onOpenDetail: (String) -> Unit = onOpenContent,
+    showHeroBanner: Boolean = false,
+    isTv: Boolean = false
 ) {
     val viewModel = remember { HomeViewModel() }
     val state by viewModel.state.collectAsState()
@@ -72,101 +69,73 @@ fun HomeScreen(
             .fillMaxSize()
             .background(BackgroundDark)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(360.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF221846), BackgroundDark)
-                    )
-                )
-        )
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            contentPadding = PaddingValues(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xl)
+            contentPadding = PaddingValues(top = Spacing.md, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
-            item(key = "header") {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.xl),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "STREAM",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White,
-                                letterSpacing = 1.sp
-                            )
-                            Text(
-                                text = "VOD",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = PrimaryDark,
-                                letterSpacing = 1.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                        HeaderIconButton(
-                            icon = Icons.Filled.Search,
-                            contentDescription = "Cari",
-                            onClick = onOpenSearch
+            if (isTv) {
+                // Android TV Home: Hero Carousel Banner -> Provider & Category row -> Top 10 & Genre rows
+                if (showHeroBanner && state.heroItems.isNotEmpty()) {
+                    item(key = "tv-hero") {
+                        HeroCarousel(
+                            items = state.heroItems,
+                            onOpenContent = onOpenDetail
                         )
-                        Spacer(modifier = Modifier.width(Spacing.sm))
+                    }
+                }
+                item(key = "tv-provider-category") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                    ) {
+                        if (state.providers.isNotEmpty()) {
+                            Column(modifier = Modifier.weight(1.35f)) {
+                                ProviderSelector(
+                                    providers = state.providers,
+                                    selectedProviderId = state.selectedProviderId,
+                                    onSelect = { viewModel.dispatch(HomeIntent.SelectProvider(it)) },
+                                    compact = true
+                                )
+                            }
+                        }
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(PrimaryDark, AccentPink)))
-                                .border(1.5.dp, Color.White.copy(alpha = 0.28f), CircleShape)
-                                .clickable(onClick = onOpenDrawer),
-                            contentAlignment = Alignment.Center
+                                .width(1.dp)
+                                .height(26.dp)
+                                .background(OutlineDark)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = Spacing.xl),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                         ) {
                             Text(
-                                text = "A",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(Spacing.lg))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.xl),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Selamat menonton,",
+                                text = "CATEGORY",
                                 style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(
-                                text = "Alex Pratama",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color.White
+                            HomeTabs(
+                                tabs = state.tabs,
+                                selectedTabId = state.selectedTabId,
+                                onSelect = { viewModel.dispatch(HomeIntent.SelectTab(it)) },
+                                horizontalPadding = false
                             )
                         }
-                        Text(
-                            text = "PREMIUM",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
-                            modifier = Modifier
-                                .background(PrimaryDark.copy(alpha = 0.22f), RoundedCornerShape(50))
-                                .border(1.dp, PrimaryDark.copy(alpha = 0.55f), RoundedCornerShape(50))
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
                     }
-                    Spacer(modifier = Modifier.height(Spacing.md))
+                }
+            } else {
+                // Android Mobile Home (Locked — NO hero banner):
+                // 1) Rounded pill search bar with magnifying glass, filter, and mic
+                // 2) Provider row (Netflix, Prime Video, Disney+ Hotstar)
+                // 3) Category tabs (All, TV Series, Movie)
+                item(key = "mobile-search-bar") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -181,13 +150,13 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Search,
-                            contentDescription = null,
+                            contentDescription = "Cari",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(Spacing.sm))
                         Text(
-                            text = "Cari film, serial, genre...",
+                            text = "Cari film, serial, anime...",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
@@ -196,35 +165,37 @@ fun HomeScreen(
                             imageVector = Icons.Filled.Tune,
                             contentDescription = "Filter",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clickable(onClick = onOpenProviders)
+                        )
+                        Spacer(modifier = Modifier.width(Spacing.sm))
+                        Icon(
+                            imageVector = Icons.Filled.Mic,
+                            contentDescription = "Cari suara",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-            }
-            if (state.providers.isNotEmpty()) {
-                item(key = "providers") {
-                    ProviderSelector(
-                        providers = state.providers,
-                        selectedProviderId = state.selectedProviderId,
-                        onSelect = { viewModel.dispatch(HomeIntent.SelectProvider(it)) }
+                if (state.providers.isNotEmpty()) {
+                    item(key = "mobile-providers") {
+                        ProviderSelector(
+                            providers = state.providers,
+                            selectedProviderId = state.selectedProviderId,
+                            onSelect = { viewModel.dispatch(HomeIntent.SelectProvider(it)) }
+                        )
+                    }
+                }
+                item(key = "mobile-tabs") {
+                    HomeTabs(
+                        tabs = state.tabs,
+                        selectedTabId = state.selectedTabId,
+                        onSelect = { viewModel.dispatch(HomeIntent.SelectTab(it)) }
                     )
                 }
             }
-            item(key = "tabs") {
-                HomeTabs(
-                    tabs = state.tabs,
-                    selectedTabId = state.selectedTabId,
-                    onSelect = { viewModel.dispatch(HomeIntent.SelectTab(it)) }
-                )
-            }
-            if (state.heroItems.isNotEmpty()) {
-                item(key = "hero") {
-                    HeroCarousel(
-                        items = state.heroItems,
-                        onOpenContent = onOpenDetail
-                    )
-                }
-            }
+
             when {
                 state.loading && sections.isEmpty() -> {
                     item(key = "loading") { HomeLoading() }
@@ -251,6 +222,8 @@ fun HomeScreen(
                                 rating = item.rating.ifBlank { null }
                             )
                         }
+                        val isTop10OrTrending = section.title.contains("Top 10", ignoreCase = true) ||
+                            section.title.startsWith("Trending", ignoreCase = true)
                         when {
                             section.layout == HomeSectionLayout.LANDSCAPE -> {
                                 ContinueWatchingSection(
@@ -259,11 +232,13 @@ fun HomeScreen(
                                     onSeeAll = { onOpenCatalog(section.title) }
                                 )
                             }
-                            section.title.startsWith("Trending") -> {
+                            isTop10OrTrending -> {
                                 TrendingSection(
+                                    title = section.title,
                                     items = content,
                                     onItemClick = { onOpenDetail(it.id) },
-                                    onSeeAll = { onOpenCatalog(section.title) }
+                                    onSeeAll = { onOpenCatalog(section.title) },
+                                    actionLabel = "See All"
                                 )
                             }
                             else -> {
@@ -279,29 +254,5 @@ fun HomeScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun HeaderIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.08f))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = Color.White,
-            modifier = Modifier.size(20.dp)
-        )
     }
 }

@@ -7,8 +7,14 @@ class PlayerReducer {
         PlayerIntent.Pause -> state.copy(playing = false)
         is PlayerIntent.Seek -> state.copy(positionMs = intent.positionMs)
         is PlayerIntent.SelectQuality -> state.copy(quality = intent.quality)
+        is PlayerIntent.SelectServer -> state.copy(selectedServer = intent.server)
         is PlayerIntent.SelectAudio -> state.copy(audioTrack = intent.track)
+        is PlayerIntent.SelectAudioMode -> state.copy(audioMode = intent.mode)
         is PlayerIntent.SelectSubtitle -> state.copy(subtitle = intent.subtitle)
+        is PlayerIntent.SelectSubtitleSize -> state.copy(subtitleSize = intent.size)
+        is PlayerIntent.SelectSpeed -> state.copy(playbackSpeed = intent.speed)
+        is PlayerIntent.SelectAspectMode -> state.copy(aspectMode = intent.mode)
+        PlayerIntent.ToggleSkipIntro -> state.copy(skipIntroEnabled = !state.skipIntroEnabled)
         PlayerIntent.ToggleControls -> state.copy(controlsVisible = !state.controlsVisible)
         PlayerIntent.NextEpisode -> state
     }
