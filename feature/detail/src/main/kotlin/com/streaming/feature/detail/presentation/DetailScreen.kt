@@ -222,7 +222,15 @@ fun DetailScreen(
                         )
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    GlassCircleButton(onClick = { inList = !inList }) {
+                    GlassCircleButton(onClick = {
+                        UserLibraryStore.init(context)
+                        val savedId = post?.mainId?.ifBlank { contentId } ?: contentId
+                        val added = UserLibraryStore.toggleSaved(
+                            LibraryItem(id = savedId, title = displayTitle, imageUrl = backdropUrl, meta = metaLine)
+                        )
+                        inList = added
+                        Toast.makeText(context, if (added) "Disimpan ke Daftar Saya" else "Dihapus dari Daftar Saya", Toast.LENGTH_SHORT).show()
+                    }) {
                         Icon(
                             imageVector = if (inList) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                             contentDescription = "Simpan",
@@ -250,15 +258,36 @@ fun DetailScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
-                        if (ua.isNotBlank()) {
-                            Text(
-                                text = ua,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                                modifier = Modifier
-                                    .background(PrimaryDark, RoundedCornerShape(6.dp))
-                                    .padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (ua.isNotBlank()) {
+                                Text(
+                                    text = ua,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .background(PrimaryDark, RoundedCornerShape(6.dp))
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                            val typeLabel = when {
+                                post?.isSeries == true && episodes.isNotEmpty() -> "Serial • ${episodes.size} Episode"
+                                post?.isSeries == true -> "Serial TV"
+                                post != null -> "Film"
+                                else -> ""
+                            }
+                            if (typeLabel.isNotBlank()) {
+                                Text(
+                                    text = typeLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                         Text(
                             text = displayTitle,

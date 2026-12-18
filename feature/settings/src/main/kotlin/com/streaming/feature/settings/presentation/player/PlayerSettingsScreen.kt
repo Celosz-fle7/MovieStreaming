@@ -1,54 +1,115 @@
 package com.streaming.feature.settings.presentation.player
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import com.streaming.core.designsystem.theme.BackgroundDark
 import com.streaming.core.designsystem.theme.Spacing
-import com.streaming.feature.settings.presentation.components.*
+import com.streaming.core.network.newtv.AppSettingsStore
+import com.streaming.feature.settings.presentation.components.SettingsBanner
+import com.streaming.feature.settings.presentation.components.SettingsChoiceRow
+import com.streaming.feature.settings.presentation.components.SettingsSection
+import com.streaming.feature.settings.presentation.components.SettingsToggleRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerSettingsScreen(onBack: () -> Unit = {}) {
-    Scaffold(topBar = { TopAppBar(title = { Text("Player Settings") }) }) { padding ->
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        AppSettingsStore.init(context)
+    }
+    val settings by AppSettingsStore.settings.collectAsState()
+
+    Scaffold(
+        containerColor = BackgroundDark,
+        topBar = {
+            TopAppBar(
+                title = { Text("Pemutar Video", color = Color.White, fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Kembali", tint = Color.White)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundDark)
+            )
+        }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(BackgroundDark)
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
-
-            SettingsBanner(title = "Player", subtitle = "Quality, audio, subtitle, autoplay and PiP", icon = Icons.Filled.PlayArrow)
+            SettingsBanner(
+                title = "Pemutar Video",
+                subtitle = "Pengaturan ini tersimpan dan otomatis diterapkan di pemutar",
+                icon = Icons.Filled.PlayArrow
+            )
             SettingsSection("Video & Audio") {
-            var default_quality by remember { mutableStateOf("Auto") }
-            SettingsChoiceRow(title = "Default Quality", options = listOf("Auto", "4K", "1080p", "720p", "480p"), selected = default_quality, onSelect = { default_quality = it })
-            var audio_language by remember { mutableStateOf("Default") }
-            SettingsChoiceRow(title = "Audio Language", options = listOf("Default", "Indonesian", "English"), selected = audio_language, onSelect = { audio_language = it })
-            var subtitle_language by remember { mutableStateOf("Off") }
-            SettingsChoiceRow(title = "Subtitle Language", options = listOf("Off", "Indonesian", "English"), selected = subtitle_language, onSelect = { subtitle_language = it })
-            var playback_speed by remember { mutableStateOf("1x") }
-            SettingsChoiceRow(title = "Playback Speed", options = listOf("0.5x", "0.75x", "1x", "1.25x", "1.5x", "2x"), selected = playback_speed, onSelect = { playback_speed = it })
+                SettingsChoiceRow(
+                    title = "Kualitas Default",
+                    options = listOf("Auto", "4K", "1080p", "720p", "480p"),
+                    selected = settings.defaultQuality,
+                    onSelect = { AppSettingsStore.updateQuality(it) }
+                )
+                SettingsChoiceRow(
+                    title = "Bahasa Audio Default",
+                    options = listOf("Indonesia", "English", "Auto"),
+                    selected = settings.preferredAudioLang,
+                    onSelect = { AppSettingsStore.updateAudioLang(it) }
+                )
+                SettingsChoiceRow(
+                    title = "Rasio Layar Default",
+                    options = listOf("Fit", "Fill", "Zoom"),
+                    selected = settings.aspectMode,
+                    onSelect = { AppSettingsStore.updateAspectMode(it) }
+                )
             }
-            SettingsSection("Playback Behaviour") {
-            var auto_play by remember { mutableStateOf(true) }
-            SettingsToggleRow(title = "Auto Play", description = "Play next episode automatically", checked = auto_play, onCheckedChange = { auto_play = it })
-            var skip_intro by remember { mutableStateOf(true) }
-            SettingsToggleRow(title = "Skip Intro", description = "Show skip intro button", checked = skip_intro, onCheckedChange = { skip_intro = it })
-            var next_episode by remember { mutableStateOf(true) }
-            SettingsToggleRow(title = "Next Episode", description = "Show next episode overlay", checked = next_episode, onCheckedChange = { next_episode = it })
-            var data_saver by remember { mutableStateOf(false) }
-            SettingsToggleRow(title = "Data Saver", description = "Prefer lower bitrate on mobile", checked = data_saver, onCheckedChange = { data_saver = it })
-            var picture_in_picture by remember { mutableStateOf(true) }
-            SettingsToggleRow(title = "Picture in Picture", description = "Continue playing in PiP", checked = picture_in_picture, onCheckedChange = { picture_in_picture = it })
+            SettingsSection("Subtitle & Putar") {
+                SettingsChoiceRow(
+                    title = "Bahasa Subtitle Default",
+                    options = listOf("Indonesia", "English", "Off"),
+                    selected = settings.preferredSubtitleLang,
+                    onSelect = { AppSettingsStore.updateSubtitleLang(it) }
+                )
+                SettingsChoiceRow(
+                    title = "Ukuran Teks Subtitle",
+                    options = listOf("Kecil", "Sedang", "Besar", "XL"),
+                    selected = settings.subtitleSize,
+                    onSelect = { AppSettingsStore.updateSubtitleSize(it) }
+                )
+                SettingsToggleRow(
+                    title = "Skip Intro Otomatis",
+                    subtitle = "Aktifkan opsi lewati intro di pemutar",
+                    checked = settings.skipIntro,
+                    onCheckedChange = { AppSettingsStore.updateSkipIntro(it) }
+                )
             }
-            TextButton(onClick = onBack) { Text("Back") }
         }
     }
 }

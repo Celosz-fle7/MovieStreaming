@@ -1,14 +1,14 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5.0",
+  "versionCode": 7,
+  "versionName": "1.6.0",
   "mandatory": false,
-  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/download/v1.5.0/app-debug.apk",
+  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/download/v1.6.0/app-debug.apk",
   "releaseNotes": [
-    "Navbar bawah baru: Browse, TV Series, Movies, List, Profile",
-    "Player langsung fullscreen landscape & ikon gear ganda dihapus",
-    "Pill Provider lebih besar, rata tengah, dengan border glow",
-    "Perpindahan provider/tab lebih mulus tanpa kedip loading",
-    "Menu Profile 1-klik langsung ke tujuan tanpa muter 3 lapis"
+    "Badge Serial & jumlah episode di halaman Detail",
+    "Pemutar mode YouTube portrait (video 16:9 atas + daftar episode/saran di bawah)",
+    "Tombol Fullscreen Landscape & tombol Rasio Layar (Fit/Fill/Zoom) + daftar episode di fullscreen",
+    "Audio & Subtitle default Bahasa Indonesia dengan fallback otomatis via DefaultTrackSelector",
+    "Pengaturan Pemutar tersimpan permanen & otomatis sinkron ke Player"
   ],
   "maintenance": false,
   "maintenanceMessage": ""

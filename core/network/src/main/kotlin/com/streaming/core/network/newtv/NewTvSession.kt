@@ -17,6 +17,7 @@ object NewTvSession {
         appContext = context.applicationContext
         prefs = appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         UserLibraryStore.init(context)
+        AppSettingsStore.init(context)
     }
 
     private fun safePrefs(): android.content.SharedPreferences? {
@@ -25,6 +26,7 @@ object NewTvSession {
             if (ctx != null) {
                 prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 UserLibraryStore.init(ctx)
+                AppSettingsStore.init(ctx)
             }
         }
         return prefs
@@ -34,6 +36,7 @@ object NewTvSession {
         appContext = context.applicationContext
         prefs = appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         UserLibraryStore.init(context)
+        AppSettingsStore.init(context)
     }
 
     var token: String?

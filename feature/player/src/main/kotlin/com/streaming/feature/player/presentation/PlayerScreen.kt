@@ -2,6 +2,14 @@ package com.streaming.feature.player.presentation
 
 import android.util.TypedValue
 import android.view.ViewGroup
+import com.streaming.core.network.newtv.AppSettingsStore
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.common.C
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
@@ -134,7 +142,8 @@ private enum class PlayerPanelTab(val title: String) {
     SERVER("Pilih Server"),
     AUDIO("Mode Audio & Bahasa"),
     SUBTITLE("Subtitle & Ukuran Teks"),
-    MORE("Pengaturan Lain")
+    MORE("Pengaturan Lain"),
+    EPISODES("Daftar Episode")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -147,8 +156,20 @@ fun PlayerScreen(
 ) {
     val context = LocalContext.current
     val client = remember { NewTvClient() }
+    LaunchedEffect(Unit) { AppSettingsStore.init(context) }
+    val savedPrefs = remember { AppSettingsStore.settings.value }
     val exoPlayer = remember {
-        ExoPlayer.Builder(context).build().apply { playWhenReady = true }
+        val trackSelector = DefaultTrackSelector(context).apply {
+            setParameters(
+                buildUponParameters()
+                    .setPreferredAudioLanguages("id", "ind")
+                    .setPreferredTextLanguages("id", "ind")
+            )
+        }
+        ExoPlayer.Builder(context)
+            .setTrackSelector(trackSelector)
+            .build()
+            .apply { playWhenReady = true }
     }
     var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
 
@@ -186,32 +207,53 @@ fun PlayerScreen(
         }
     }
 
-    // Enter true fullscreen landscape immediately on player open (like Netflix)
-    LaunchedEffect(Unit) {
+    // YouTube-style default: open in portrait (video top 16:9 + episodes/suggestions below).
+    // User can tap the Fullscreen icon to expand into full landscape with hidden system bars.
+    var isFullscreen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isFullscreen) {
         if (activity != null) {
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.systemBars())
+            if (isFullscreen) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
 
-    // If the playing video is explicitly portrait, switch cleanly to portrait after 2s
-    LaunchedEffect(isVideoPlaying, detectedVideoWidth, detectedVideoHeight) {
-        if (isVideoPlaying && detectedVideoWidth > 0 && detectedVideoHeight > detectedVideoWidth && activity != null) {
-            delay(2000L)
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+    BackHandler(enabled = activePanelTab == null && isFullscreen) {
+        isFullscreen = false
     }
     var selectedServer by remember { mutableStateOf(availableServers.first()) }
     var selectedAudioTrack by remember { mutableStateOf(availableAudioTracks.first()) }
     var selectedAudioMode by remember { mutableStateOf(AudioMode.CINEMA) }
     var selectedSubtitle by remember { mutableStateOf(availableSubtitles.first()) }
-    var selectedSubtitleSize by remember { mutableStateOf(SubtitleSize.MEDIUM) }
-    var selectedQuality by remember { mutableStateOf("Auto") }
+    var selectedSubtitleSize by remember {
+        mutableStateOf(
+            when (savedPrefs.subtitleSize) {
+                "Kecil" -> SubtitleSize.SMALL
+                "Besar" -> SubtitleSize.LARGE
+                "XL" -> SubtitleSize.XL
+                else -> SubtitleSize.MEDIUM
+            }
+        )
+    }
+    var selectedQuality by remember { mutableStateOf(savedPrefs.defaultQuality) }
     var selectedSpeed by remember { mutableStateOf(1.0f) }
-    var selectedAspectMode by remember { mutableStateOf(VideoAspectMode.FIT) }
-    var skipIntroEnabled by remember { mutableStateOf(true) }
+    var selectedAspectMode by remember {
+        mutableStateOf(
+            when (savedPrefs.aspectMode) {
+                "Fill" -> VideoAspectMode.FILL
+                "Zoom" -> VideoAspectMode.ZOOM
+                else -> VideoAspectMode.FIT
+            }
+        )
+    }
+    var skipIntroEnabled by remember { mutableStateOf(savedPrefs.skipIntro) }
 
     DisposableEffect(Unit) {
         val listener = object : Player.Listener {
@@ -288,6 +330,34 @@ fun PlayerScreen(
     }
 
     // Apply live playback settings to ExoPlayer / PlayerView
+    // Apply live audio & subtitle language selection to ExoPlayer TrackSelector
+    LaunchedEffect(selectedAudioTrack) {
+        val params = exoPlayer.trackSelectionParameters.buildUpon()
+        when {
+            selectedAudioTrack.contains("Indonesia", ignoreCase = true) ->
+                params.setPreferredAudioLanguages("id", "ind")
+            selectedAudioTrack.contains("English", ignoreCase = true) ->
+                params.setPreferredAudioLanguages("en", "eng")
+            else -> params.clearVideoSizeConstraints()
+        }
+        exoPlayer.trackSelectionParameters = params.build()
+    }
+
+    LaunchedEffect(selectedSubtitle) {
+        val params = exoPlayer.trackSelectionParameters.buildUpon()
+        when {
+            selectedSubtitle.equals("Off", ignoreCase = true) ->
+                params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            selectedSubtitle.contains("Indonesia", ignoreCase = true) ->
+                params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguages("id", "ind")
+            selectedSubtitle.contains("English", ignoreCase = true) ->
+                params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguages("en", "eng")
+            else ->
+                params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+        }
+        exoPlayer.trackSelectionParameters = params.build()
+    }
+
     LaunchedEffect(selectedSpeed) {
         exoPlayer.setPlaybackSpeed(selectedSpeed)
     }
@@ -394,9 +464,15 @@ fun PlayerScreen(
             .background(Color.Black)
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
+            modifier = if (isFullscreen) {
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+            }
         ) {
             AndroidView(
                 factory = { ctx ->
@@ -457,7 +533,50 @@ fun PlayerScreen(
                         .background(SurfaceDark.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
                         .padding(horizontal = Spacing.sm, vertical = 5.dp)
                 )
-                Spacer(modifier = Modifier.width(Spacing.sm))
+                Spacer(modifier = Modifier.width(Spacing.xs))
+                // Aspect Ratio toggle icon (Fit / Fill / Zoom)
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceDark.copy(alpha = 0.78f))
+                        .border(1.dp, OutlineDark, CircleShape)
+                        .clickable {
+                            selectedAspectMode = when (selectedAspectMode) {
+                                VideoAspectMode.FIT -> VideoAspectMode.FILL
+                                VideoAspectMode.FILL -> VideoAspectMode.ZOOM
+                                VideoAspectMode.ZOOM -> VideoAspectMode.FIT
+                            }
+                            AppSettingsStore.updateAspectMode(selectedAspectMode.label)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AspectRatio,
+                        contentDescription = "Rasio Layar",
+                        tint = Color.White,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(Spacing.xs))
+                // Fullscreen Landscape / Portrait toggle icon
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(if (isFullscreen) PrimaryDark else SurfaceDark.copy(alpha = 0.78f))
+                        .border(1.dp, if (isFullscreen) FocusGlowIndigo else OutlineDark, CircleShape)
+                        .clickable { isFullscreen = !isFullscreen },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                        contentDescription = if (isFullscreen) "Keluar Fullscreen" else "Layar Penuh",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(Spacing.xs))
                 Text(
                     text = if (selectedAudioMode == AudioMode.CINEMA) "HD • BIOSKOP" else "HD • STEREO",
                     style = MaterialTheme.typography.labelSmall,
@@ -524,6 +643,16 @@ fun PlayerScreen(
                         activePanelTab = if (activePanelTab == PlayerPanelTab.SUBTITLE) null else PlayerPanelTab.SUBTITLE
                     }
                 )
+                if (isFullscreen && episodes.isNotEmpty()) {
+                    PlayerQuickPill(
+                        icon = Icons.Filled.List,
+                        label = "Episode",
+                        active = activePanelTab == PlayerPanelTab.EPISODES,
+                        onClick = {
+                            activePanelTab = if (activePanelTab == PlayerPanelTab.EPISODES) null else PlayerPanelTab.EPISODES
+                        }
+                    )
+                }
                 PlayerQuickPill(
                     icon = Icons.Filled.MoreVert,
                     label = "More",
@@ -621,6 +750,21 @@ fun PlayerScreen(
                                     contentDescription = "Tutup",
                                     tint = Color.White,
                                     modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        if (activePanelTab == PlayerPanelTab.EPISODES) {
+                            SettingsSectionTitle("Daftar Episode (${episodes.size})")
+                            episodes.forEach { ep ->
+                                SelectableRowItem(
+                                    label = if (ep.ep.isNotBlank()) "Ep ${ep.ep} · ${ep.title}" else ep.title,
+                                    selected = ep.id == currentPlayId,
+                                    onClick = {
+                                        currentPlayId = ep.id
+                                        currentEpTitle = ep.title
+                                        activePanelTab = null
+                                    }
                                 )
                             }
                         }
@@ -778,6 +922,7 @@ fun PlayerScreen(
             }
         }
 
+        if (!isFullscreen) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -905,6 +1050,7 @@ fun PlayerScreen(
                     }
                 }
             }
+        }
         }
     }
 }
