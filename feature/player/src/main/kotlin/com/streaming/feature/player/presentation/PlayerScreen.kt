@@ -127,7 +127,6 @@ private val availableSubtitles = listOf(
 private val availableQualities = listOf("Auto", "1080p", "720p", "480p")
 private val availableSpeeds = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
-@OptIn(ExperimentalLayoutApi::class)
 private enum class PlayerPanelTab(val title: String) {
     SERVER("Pilih Server"),
     AUDIO("Mode Audio & Bahasa"),
@@ -135,6 +134,7 @@ private enum class PlayerPanelTab(val title: String) {
     MORE("Pengaturan Lain")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(
     contentId: String = "",
