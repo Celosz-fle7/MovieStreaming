@@ -2,6 +2,10 @@ package com.streaming.feature.player.presentation
 
 import android.util.TypedValue
 import android.view.ViewGroup
+import kotlinx.coroutines.delay
+import androidx.media3.common.VideoSize
+import android.content.pm.ActivityInfo
+import android.app.Activity
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.focusGroup
@@ -89,6 +93,8 @@ import com.streaming.core.network.newtv.NewTvClient
 import com.streaming.core.network.newtv.NewTvEpisode
 import com.streaming.core.network.newtv.NewTvPost
 import com.streaming.core.network.newtv.NewTvSession
+import com.streaming.core.network.newtv.WatchHistoryItem
+import com.streaming.core.network.newtv.UserLibraryStore
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -122,6 +128,13 @@ private val availableQualities = listOf("Auto", "1080p", "720p", "480p")
 private val availableSpeeds = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
 @OptIn(ExperimentalLayoutApi::class)
+private enum class PlayerPanelTab(val title: String) {
+    SERVER("Pilih Server"),
+    AUDIO("Mode Audio & Bahasa"),
+    SUBTITLE("Subtitle & Ukuran Teks"),
+    MORE("Pengaturan Lain")
+}
+
 @Composable
 fun PlayerScreen(
     contentId: String = "",
@@ -148,18 +161,37 @@ fun PlayerScreen(
     var playerError by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
 
-    // Locked Player Settings Overlay State
-    var showSettingsPanel by remember { mutableStateOf(false) }
+    // Locked Player Settings Overlay State (separate popup per button)
+    var activePanelTab by remember { mutableStateOf<PlayerPanelTab?>(null) }
     val overlayCloseFocusRequester = remember { FocusRequester() }
 
-    // TV remote Back closes the right-side settings overlay before exiting the player
-    BackHandler(enabled = showSettingsPanel) {
-        showSettingsPanel = false
+    // Auto-orientation state: detect landscape vs portrait 3s after playback starts
+    val activity = context as? Activity
+    val initialOrientation = remember { activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    var detectedVideoWidth by remember { mutableStateOf(0) }
+    var detectedVideoHeight by remember { mutableStateOf(0) }
+    var isVideoPlaying by remember { mutableStateOf(false) }
+
+    // TV remote Back closes the active overlay popup before exiting the player
+    BackHandler(enabled = activePanelTab != null) {
+        activePanelTab = null
     }
 
-    LaunchedEffect(showSettingsPanel) {
-        if (showSettingsPanel) {
+    LaunchedEffect(activePanelTab) {
+        if (activePanelTab != null) {
             runCatching { overlayCloseFocusRequester.requestFocus() }
+        }
+    }
+
+    // Automatically rotate screen 3 seconds after playback starts based on video aspect ratio
+    LaunchedEffect(isVideoPlaying, detectedVideoWidth, detectedVideoHeight) {
+        if (isVideoPlaying && detectedVideoWidth > 0 && detectedVideoHeight > 0 && activity != null) {
+            delay(3000L)
+            activity.requestedOrientation = if (detectedVideoWidth > detectedVideoHeight) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
         }
     }
     var selectedServer by remember { mutableStateOf(availableServers.first()) }
@@ -177,11 +209,68 @@ fun PlayerScreen(
             override fun onPlayerError(err: PlaybackException) {
                 playerError = "Gagal memutar stream: ${err.errorCodeName}"
             }
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    detectedVideoWidth = videoSize.width
+                    detectedVideoHeight = videoSize.height
+                }
+            }
+            private var didAutoResume = false
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isVideoPlaying = playing
+                if (playing && !didAutoResume) {
+                    didAutoResume = true
+                    val saved = UserLibraryStore.getHistoryItem(contentId, currentPlayId)
+                    if (saved != null && saved.positionMs > 5_000L && saved.progress < 0.95f) {
+                        exoPlayer.seekTo(saved.positionMs)
+                    }
+                }
+            }
         }
         exoPlayer.addListener(listener)
         onDispose {
+            post?.let { p ->
+                val mainId = p.mainId.ifBlank { contentId }
+                UserLibraryStore.recordHistory(
+                    WatchHistoryItem(
+                        id = mainId,
+                        episodeId = currentPlayId,
+                        title = p.title.ifBlank { "Konten" },
+                        episodeTitle = currentEpTitle,
+                        imageUrl = client.posterUrl(p.posterTemplate, mainId),
+                        meta = listOf(p.year, if (p.isSeries) "Serial" else "Film").filter { it.isNotBlank() }.joinToString(" · "),
+                        positionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                        durationMs = exoPlayer.duration.coerceAtLeast(0L)
+                    )
+                )
+            }
+            activity?.requestedOrientation = initialOrientation
             exoPlayer.removeListener(listener)
             exoPlayer.release()
+        }
+    }
+
+    // Persist watch history & playback progress every 10s so My List > Riwayat stays synced
+    LaunchedEffect(contentId, currentPlayId, post, currentEpTitle) {
+        UserLibraryStore.init(context)
+        val p = post ?: return@LaunchedEffect
+        val mainId = p.mainId.ifBlank { contentId }
+        val poster = client.posterUrl(p.posterTemplate, mainId)
+        val meta = listOf(p.year, if (p.isSeries) "Serial" else "Film").filter { it.isNotBlank() }.joinToString(" · ")
+        while (true) {
+            UserLibraryStore.recordHistory(
+                WatchHistoryItem(
+                    id = mainId,
+                    episodeId = currentPlayId,
+                    title = p.title.ifBlank { "Konten" },
+                    episodeTitle = currentEpTitle,
+                    imageUrl = poster,
+                    meta = meta,
+                    positionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                    durationMs = exoPlayer.duration.coerceAtLeast(0L)
+                )
+            )
+            delay(10_000L)
         }
     }
 
@@ -369,13 +458,15 @@ fun PlayerScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (showSettingsPanel) PrimaryDark else SurfaceDark.copy(alpha = 0.78f))
+                        .background(if (activePanelTab == PlayerPanelTab.MORE) PrimaryDark else SurfaceDark.copy(alpha = 0.78f))
                         .border(
                             1.5.dp,
-                            if (showSettingsPanel) FocusGlowIndigo else OutlineDark,
+                            if (activePanelTab == PlayerPanelTab.MORE) FocusGlowIndigo else OutlineDark,
                             CircleShape
                         )
-                        .clickable { showSettingsPanel = !showSettingsPanel },
+                        .clickable {
+                            activePanelTab = if (activePanelTab == PlayerPanelTab.MORE) null else PlayerPanelTab.MORE
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -398,26 +489,34 @@ fun PlayerScreen(
                 PlayerQuickPill(
                     icon = Icons.Filled.Dns,
                     label = "Server",
-                    active = showSettingsPanel,
-                    onClick = { showSettingsPanel = true }
+                    active = activePanelTab == PlayerPanelTab.SERVER,
+                    onClick = {
+                        activePanelTab = if (activePanelTab == PlayerPanelTab.SERVER) null else PlayerPanelTab.SERVER
+                    }
                 )
                 PlayerQuickPill(
                     icon = Icons.Filled.VolumeUp,
                     label = "Audio",
-                    active = false,
-                    onClick = { showSettingsPanel = true }
+                    active = activePanelTab == PlayerPanelTab.AUDIO,
+                    onClick = {
+                        activePanelTab = if (activePanelTab == PlayerPanelTab.AUDIO) null else PlayerPanelTab.AUDIO
+                    }
                 )
                 PlayerQuickPill(
                     icon = Icons.Filled.ClosedCaption,
                     label = "Subtitle",
-                    active = false,
-                    onClick = { showSettingsPanel = true }
+                    active = activePanelTab == PlayerPanelTab.SUBTITLE,
+                    onClick = {
+                        activePanelTab = if (activePanelTab == PlayerPanelTab.SUBTITLE) null else PlayerPanelTab.SUBTITLE
+                    }
                 )
                 PlayerQuickPill(
                     icon = Icons.Filled.MoreVert,
                     label = "More",
-                    active = showSettingsPanel,
-                    onClick = { showSettingsPanel = !showSettingsPanel }
+                    active = activePanelTab == PlayerPanelTab.MORE,
+                    onClick = {
+                        activePanelTab = if (activePanelTab == PlayerPanelTab.MORE) null else PlayerPanelTab.MORE
+                    }
                 )
             }
 
@@ -458,7 +557,7 @@ fun PlayerScreen(
 
             // Locked Right-Side Translucent Settings Overlay Panel
             androidx.compose.animation.AnimatedVisibility(
-                visible = showSettingsPanel,
+                visible = activePanelTab != null,
                 enter = fadeIn() + slideInHorizontally { it / 2 },
                 exit = fadeOut() + slideOutHorizontally { it / 2 },
                 modifier = Modifier
@@ -489,7 +588,7 @@ fun PlayerScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Pengaturan Pemutar",
+                                text = activePanelTab?.title ?: "Pengaturan Pemutar",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -500,7 +599,7 @@ fun PlayerScreen(
                                     .clip(CircleShape)
                                     .background(Color.White.copy(alpha = 0.1f))
                                     .focusRequester(overlayCloseFocusRequester)
-                                    .clickable { showSettingsPanel = false },
+                                    .clickable { activePanelTab = null },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -512,7 +611,7 @@ fun PlayerScreen(
                             }
                         }
 
-                        // 1. Pilih Server
+                        if (activePanelTab == PlayerPanelTab.SERVER) {
                         SettingsSectionTitle("Pilih Server")
                         availableServers.forEach { server ->
                             SelectableRowItem(
@@ -525,8 +624,9 @@ fun PlayerScreen(
                             )
                         }
 
-                        Divider(color = OutlineDark)
+                        }
 
+                        if (activePanelTab == PlayerPanelTab.AUDIO) {
                         // 2. Mode Audio & Bahasa
                         SettingsSectionTitle("Mode Audio & Bahasa")
                         availableAudioTracks.forEach { track ->
@@ -549,8 +649,9 @@ fun PlayerScreen(
                             }
                         }
 
-                        Divider(color = OutlineDark)
+                        }
 
+                        if (activePanelTab == PlayerPanelTab.SUBTITLE) {
                         // 3. Subtitle & Ukuran Teks Subtitle
                         SettingsSectionTitle("Subtitle")
                         availableSubtitles.forEach { sub ->
@@ -593,8 +694,9 @@ fun PlayerScreen(
                             }
                         }
 
-                        Divider(color = OutlineDark)
+                        }
 
+                        if (activePanelTab == PlayerPanelTab.MORE) {
                         // 4. Pengaturan Lain (⋮)
                         SettingsSectionTitle("Pengaturan Lain (⋮)")
                         Text(
@@ -656,6 +758,7 @@ fun PlayerScreen(
                             selected = skipIntroEnabled,
                             onClick = { skipIntroEnabled = !skipIntroEnabled }
                         )
+                        }
                     }
                 }
             }

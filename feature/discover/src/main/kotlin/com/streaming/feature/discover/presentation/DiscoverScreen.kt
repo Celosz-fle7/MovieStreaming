@@ -48,7 +48,6 @@ import com.streaming.core.network.newtv.NewTvShelf
 
 private data class DiscoverCardItem(
     val id: String,
-    val title: String,
     val imageUrl: String
 )
 
@@ -59,14 +58,25 @@ fun DiscoverScreen(
 ) {
     val context = LocalContext.current
     val client = remember { NewTvClient() }
-    var shelves by remember { mutableStateOf<List<NewTvShelf>>(emptyList()) }
-    var posterTemplate by remember { mutableStateOf("") }
+    val initialFeed = remember { NewTvSession.getCachedFeed(NewTvSession.ott, "home") }
+
+    var shelves by remember { mutableStateOf<List<NewTvShelf>>(initialFeed?.shelves?.filter { it.ids.isNotEmpty() }.orEmpty()) }
+    var posterTemplate by remember { mutableStateOf(initialFeed?.imgCdnV.orEmpty()) }
     var selectedCategory by remember { mutableStateOf("Semua") }
-    var loading by remember { mutableStateOf(true) }
+    var loading by remember { mutableStateOf(shelves.isEmpty()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(NewTvSession.ott) {
         NewTvSession.init(context)
+        val ott = NewTvSession.ott
+        val cached = NewTvSession.getCachedFeed(ott, "home")
+        if (cached != null && cached.shelves.isNotEmpty()) {
+            posterTemplate = cached.imgCdnV.orEmpty()
+            shelves = cached.shelves.filter { it.ids.isNotEmpty() }
+            loading = false
+            errorMessage = null
+            return@LaunchedEffect
+        }
         val activeToken = NewTvSession.token
         if (activeToken.isNullOrBlank()) {
             loading = false
@@ -75,18 +85,13 @@ fun DiscoverScreen(
         }
         loading = true
         errorMessage = null
-        val feed = runCatching {
-            client.fetchMain(NewTvSession.ott, "home", activeToken)
-        }.getOrNull()
+        val feed = runCatching { client.fetchMain(ott, "home", activeToken) }.getOrNull()
         if (feed == null || feed.shelves.isEmpty()) {
             errorMessage = "Katalog belum tersedia saat ini."
             shelves = emptyList()
         } else {
             posterTemplate = feed.imgCdnV.orEmpty()
             shelves = feed.shelves.filter { it.ids.isNotEmpty() }
-            if (selectedCategory == "Semua" && shelves.isNotEmpty()) {
-                selectedCategory = "Semua"
-            }
         }
         loading = false
     }
@@ -104,7 +109,6 @@ fun DiscoverScreen(
         ids.map { id ->
             DiscoverCardItem(
                 id = id,
-                title = "",
                 imageUrl = client.posterUrl(posterTemplate, id)
             )
         }
@@ -208,7 +212,7 @@ fun DiscoverScreen(
                 ) {
                     gridItems(items, key = { it.id }) { item ->
                         MovieCard(
-                            title = item.title,
+                            title = "",
                             subtitle = "",
                             badge = null,
                             imageUrl = item.imageUrl,

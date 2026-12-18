@@ -6,24 +6,31 @@ object NewTvSession {
     private const val PREFS = "newtv_session"
     private const val KEY_TOKEN = "usertoken"
     private const val KEY_OTT = "ott"
+    private const val KEY_TAB = "active_home_tab"
     private var prefs: android.content.SharedPreferences? = null
+    private var appContext: Context? = null
+
+    // Shared in-memory cache so Back navigation & Explorer/Catalog load instantaneously
+    private val feedCache = mutableMapOf<String, NewTvMainFeed>()
 
     fun init(context: Context) {
-        prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        appContext = context.applicationContext
+        prefs = appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        UserLibraryStore.init(context)
     }
 
     private fun safePrefs(): android.content.SharedPreferences? {
         if (prefs == null) {
             prefs = appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        UserLibraryStore.init(context)
         }
         return prefs
     }
 
-    private var appContext: Context? = null
-
     fun attach(context: Context) {
         appContext = context.applicationContext
         prefs = appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        UserLibraryStore.init(context)
     }
 
     var token: String?
@@ -37,6 +44,19 @@ object NewTvSession {
         set(value) {
             safePrefs()?.edit()?.putString(KEY_OTT, value)?.apply()
         }
+
+    var activeHomeTab: String
+        get() = safePrefs()?.getString(KEY_TAB, null) ?: "all"
+        set(value) {
+            safePrefs()?.edit()?.putString(KEY_TAB, value)?.apply()
+        }
+
+    fun cacheFeed(ott: String, page: String, feed: NewTvMainFeed) {
+        feedCache["$ott:$page"] = feed
+    }
+
+    fun getCachedFeed(ott: String, page: String = "home"): NewTvMainFeed? =
+        feedCache["$ott:$page"]
 
     fun hasToken(): Boolean = !token.isNullOrBlank()
 }

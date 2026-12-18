@@ -27,6 +27,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
+import com.streaming.core.network.newtv.UserLibraryStore
+import com.streaming.core.network.newtv.LibraryItem
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import android.widget.Toast
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
@@ -317,13 +322,62 @@ fun DetailScreen(
                             .size(50.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable { inList = !inList },
+                            .clickable {
+                                UserLibraryStore.init(context)
+                                val savedId = post?.mainId?.ifBlank { contentId } ?: contentId
+                                val added = UserLibraryStore.toggleSaved(
+                                    LibraryItem(
+                                        id = savedId,
+                                        title = displayTitle,
+                                        imageUrl = backdropUrl,
+                                        meta = metaLine
+                                    )
+                                )
+                                inList = added
+                                Toast.makeText(
+                                    context,
+                                    if (added) "Disimpan ke Daftar Saya" else "Dihapus dari Daftar Saya",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (inList) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                             contentDescription = "Daftar Saya",
                             tint = if (inList) PrimaryDark else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable {
+                                UserLibraryStore.init(context)
+                                val favId = post?.mainId?.ifBlank { contentId } ?: contentId
+                                val added = UserLibraryStore.toggleFavorite(
+                                    LibraryItem(
+                                        id = favId,
+                                        title = displayTitle,
+                                        imageUrl = backdropUrl,
+                                        meta = metaLine
+                                    )
+                                )
+                                isFavorite = added
+                                Toast.makeText(
+                                    context,
+                                    if (added) "Ditambahkan ke Favorit" else "Dihapus dari Favorit",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = "Favorit",
+                            tint = if (isFavorite) Color(0xFFFF5C8A) else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(22.dp)
                         )
                     }

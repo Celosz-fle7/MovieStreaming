@@ -86,7 +86,7 @@ class NewTvClient(
             if (ids.isEmpty() || cate.isBlank()) return@mapNotNull null
             NewTvShelf(category = cate, ids = ids, row = o.str("row"))
         }
-        return NewTvMainFeed(
+        val feed = NewTvMainFeed(
             status = json.str("status"),
             token = json.str("usertoken").takeIf { it.isNotBlank() },
             imgCdn = json.str("imgcdn").takeIf { it.isNotBlank() },
@@ -96,6 +96,10 @@ class NewTvClient(
             sliders = sliders,
             shelves = shelves
         )
+        if (shelves.isNotEmpty()) {
+            NewTvSession.cacheFeed(ott, page, feed)
+        }
+        return feed
     }
 
     suspend fun fetchPost(id: String, ott: String, token: String): NewTvPost? {
