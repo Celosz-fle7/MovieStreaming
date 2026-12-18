@@ -83,6 +83,7 @@ fun DetailScreen(
     onBack: () -> Unit = {},
     onOpenContent: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val client = remember { NewTvClient() }
     val scope = rememberCoroutineScope()
     var post by remember(contentId) { mutableStateOf<NewTvPost?>(null) }
@@ -92,7 +93,13 @@ fun DetailScreen(
     var seasons by remember(contentId) { mutableStateOf<List<NewTvSeason>>(emptyList()) }
     var selectedSeasonId by remember(contentId) { mutableStateOf("") }
     var related by remember(contentId) { mutableStateOf<List<RelatedItem>>(emptyList()) }
-    var inList by remember(contentId) { mutableStateOf(false) }
+    var inList by remember(contentId) { mutableStateOf(UserLibraryStore.isSaved(contentId)) }
+    var isFavorite by remember(contentId) { mutableStateOf(UserLibraryStore.isFavorite(contentId)) }
+    LaunchedEffect(contentId) {
+        UserLibraryStore.init(context)
+        inList = UserLibraryStore.isSaved(contentId)
+        isFavorite = UserLibraryStore.isFavorite(contentId)
+    }
 
     suspend fun loadSeason(seasonId: String) {
         if (seasonId.isBlank()) return
