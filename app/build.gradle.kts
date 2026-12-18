@@ -11,8 +11,8 @@ android {
     namespace = "com.streaming.app"
     defaultConfig {
         applicationId = "com.streaming.vod"
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.5.0"
     }
     signingConfigs {
         create("stable") {
