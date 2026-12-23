@@ -1,15 +1,15 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6.0",
+  "versionCode": 8,
+  "versionName": "1.6.1",
   "minimumSupportedVersionCode": 1,
   "mandatory": false,
-  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/download/v1.6.0/app-debug.apk",
+  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/download/v1.6.1/app-debug.apk",
   "releaseNotes": [
-    "Badge Serial & jumlah episode di halaman Detail",
-    "Pemutar mode YouTube portrait (video 16:9 atas + daftar episode/saran di bawah)",
-    "Tombol Fullscreen Landscape & tombol Rasio Layar (Fit/Fill/Zoom) + daftar episode di fullscreen",
-    "Audio & Subtitle default Bahasa Indonesia dengan fallback otomatis via DefaultTrackSelector",
-    "Pengaturan Pemutar tersimpan permanen & otomatis sinkron ke Player"
+    "Perbaikan tab TV Series di PhoneBottomBar agar memuat data Serial dengan benar",
+    "Android TV otomatis membuka Player dalam mode fullscreen landscape tanpa rotasi portrait",
+    "Sinkronisasi cache Catalog & Discover dengan feed Home agar lebih cepat terbuka",
+    "Sinkronisasi kualitas video & Skip Intro di Player ke pengaturan dan ExoPlayer",
+    "Perbaikan tombol Bersihkan Riwayat di Pengaturan Data agar menghapus data aktual"
   ],
   "maintenance": false,
   "maintenanceMessage": ""

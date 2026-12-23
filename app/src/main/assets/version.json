@@ -1,13 +1,15 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
+  "versionCode": 8,
+  "versionName": "1.6.1",
   "minimumSupportedVersionCode": 1,
   "mandatory": false,
-  "apkUrl": "",
+  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/download/v1.6.1/app-debug.apk",
   "releaseNotes": [
-    "Initial placeholder release",
-    "Phone and TV shell",
-    "Settings control center skeleton"
+    "Perbaikan tab TV Series di PhoneBottomBar agar memuat data Serial dengan benar",
+    "Android TV otomatis membuka Player dalam mode fullscreen landscape tanpa rotasi portrait",
+    "Sinkronisasi cache Catalog & Discover dengan feed Home agar lebih cepat terbuka",
+    "Sinkronisasi kualitas video & Skip Intro di Player ke pengaturan dan ExoPlayer",
+    "Perbaikan tombol Bersihkan Riwayat di Pengaturan Data agar menghapus data aktual"
   ],
   "maintenance": false,
   "maintenanceMessage": ""
