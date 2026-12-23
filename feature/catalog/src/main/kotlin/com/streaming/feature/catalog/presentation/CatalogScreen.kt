@@ -58,14 +58,14 @@ fun CatalogScreen(
     val client = remember { NewTvClient() }
     val title = if (genre.isBlank()) "Katalog" else genre
 
-    var feed by remember { mutableStateOf<NewTvMainFeed?>(NewTvSession.getCachedFeed(NewTvSession.ott, "home")) }
+    var feed by remember { mutableStateOf<NewTvMainFeed?>(NewTvSession.getCachedFeed(NewTvSession.ott, NewTvSession.TAB_ALL)) }
     var loading by remember { mutableStateOf(feed == null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(genre, NewTvSession.ott) {
         NewTvSession.init(context)
         val ott = NewTvSession.ott
-        val cached = NewTvSession.getCachedFeed(ott, "home")
+        val cached = NewTvSession.getCachedFeed(ott, NewTvSession.TAB_ALL)
         if (cached != null) {
             feed = cached
             loading = false
@@ -78,7 +78,7 @@ fun CatalogScreen(
             return@LaunchedEffect
         }
         loading = true
-        val fetched = runCatching { client.fetchMain(ott, "home", activeToken) }.getOrNull()
+        val fetched = runCatching { client.fetchMain(ott, NewTvSession.TAB_ALL, activeToken) }.getOrNull()
         if (fetched != null && fetched.shelves.isNotEmpty()) {
             feed = fetched
             errorMessage = null

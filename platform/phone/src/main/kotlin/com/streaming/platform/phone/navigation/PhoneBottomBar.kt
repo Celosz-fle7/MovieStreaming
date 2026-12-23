@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.streaming.core.designsystem.theme.PrimaryDark
 import com.streaming.core.designsystem.theme.SurfaceDark
+import com.streaming.core.network.newtv.NewTvSession
 
 private data class PhoneBottomDestination(
     val id: String,
@@ -44,9 +45,9 @@ private data class PhoneBottomDestination(
 
 // 5-tab mobile bottom navbar: Browse (All), TV Series, Movies, List, Profile
 private val bottomDestinations = listOf(
-    PhoneBottomDestination("browse", "Browse", Icons.Rounded.Explore, homeTabId = "all", route = PhoneRoute.HOME),
-    PhoneBottomDestination("tv", "TV Series", Icons.Rounded.LiveTv, homeTabId = "tv", route = PhoneRoute.HOME),
-    PhoneBottomDestination("movie", "Movies", Icons.Rounded.Movie, homeTabId = "movie", route = PhoneRoute.HOME),
+    PhoneBottomDestination("browse", "Browse", Icons.Rounded.Explore, homeTabId = NewTvSession.TAB_ALL, route = PhoneRoute.HOME),
+    PhoneBottomDestination("tv", "TV Series", Icons.Rounded.LiveTv, homeTabId = NewTvSession.TAB_SHOW, route = PhoneRoute.HOME),
+    PhoneBottomDestination("movie", "Movies", Icons.Rounded.Movie, homeTabId = NewTvSession.TAB_MOVIE, route = PhoneRoute.HOME),
     PhoneBottomDestination("list", "List", Icons.Rounded.Bookmark, route = PhoneRoute.MY_LIST),
     PhoneBottomDestination("profile", "Profile", Icons.Rounded.Person, route = PhoneRoute.PROFILE)
 )
@@ -55,7 +56,7 @@ private val bottomDestinations = listOf(
 fun PhoneBottomBar(
     currentRoute: String,
     onNavigate: (String) -> Unit,
-    selectedHomeTab: String = "all",
+    selectedHomeTab: String = NewTvSession.TAB_ALL,
     onSelectHomeTab: (String) -> Unit = {}
 ) {
     Surface(

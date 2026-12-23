@@ -14,7 +14,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.delay
-import androidx.media3.common.VideoSize
+import android.content.res.Configuration
 import android.content.pm.ActivityInfo
 import android.app.Activity
 import androidx.compose.ui.focus.focusRequester
@@ -117,11 +117,7 @@ private data class PlayerSuggestion(
     val meta: String
 )
 
-private val availableServers = listOf(
-    "Server 1 (Cepat)",
-    "Server 2 (Cadangan HD)",
-    "Server 3 (Global)"
-)
+private const val AUTO_SERVER_LABEL = "Server Utama (Otomatis)"
 
 private val availableAudioTracks = listOf(
     "Bahasa Indonesia (5.1)",
@@ -189,12 +185,12 @@ fun PlayerScreen(
     var activePanelTab by remember { mutableStateOf<PlayerPanelTab?>(null) }
     val overlayCloseFocusRequester = remember { FocusRequester() }
 
-    // Auto-orientation state: detect landscape vs portrait 3s after playback starts
+    // Detect Android TV so playback always opens fullscreen landscape without portrait lock
     val activity = context as? Activity
+    val isTv = remember(context) {
+        (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+    }
     val initialOrientation = remember { activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
-    var detectedVideoWidth by remember { mutableStateOf(0) }
-    var detectedVideoHeight by remember { mutableStateOf(0) }
-    var isVideoPlaying by remember { mutableStateOf(false) }
 
     // TV remote Back closes the active overlay popup before exiting the player
     BackHandler(enabled = activePanelTab != null) {
@@ -207,28 +203,31 @@ fun PlayerScreen(
         }
     }
 
-    // YouTube-style default: open in portrait (video top 16:9 + episodes/suggestions below).
-    // User can tap the Fullscreen icon to expand into full landscape with hidden system bars.
-    var isFullscreen by remember { mutableStateOf(false) }
+    // YouTube-style default on Phone (portrait top 16:9 + episodes/suggestions below).
+    // On Android TV, always start fullscreen landscape with hidden system bars.
+    var isFullscreen by remember(isTv) { mutableStateOf(isTv) }
 
-    LaunchedEffect(isFullscreen) {
+    LaunchedEffect(isFullscreen, isTv) {
         if (activity != null) {
             val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
             if (isFullscreen) {
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                if (!isTv) {
+                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                }
                 controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 controller.hide(WindowInsetsCompat.Type.systemBars())
             } else {
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                if (!isTv) {
+                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
                 controller.show(WindowInsetsCompat.Type.systemBars())
             }
         }
     }
 
-    BackHandler(enabled = activePanelTab == null && isFullscreen) {
+    BackHandler(enabled = activePanelTab == null && isFullscreen && !isTv) {
         isFullscreen = false
     }
-    var selectedServer by remember { mutableStateOf(availableServers.first()) }
     var selectedAudioTrack by remember { mutableStateOf(availableAudioTracks.first()) }
     var selectedAudioMode by remember { mutableStateOf(AudioMode.CINEMA) }
     var selectedSubtitle by remember { mutableStateOf(availableSubtitles.first()) }
@@ -260,15 +259,8 @@ fun PlayerScreen(
             override fun onPlayerError(err: PlaybackException) {
                 playerError = "Gagal memutar stream: ${err.errorCodeName}"
             }
-            override fun onVideoSizeChanged(videoSize: VideoSize) {
-                if (videoSize.width > 0 && videoSize.height > 0) {
-                    detectedVideoWidth = videoSize.width
-                    detectedVideoHeight = videoSize.height
-                }
-            }
             private var didAutoResume = false
             override fun onIsPlayingChanged(playing: Boolean) {
-                isVideoPlaying = playing
                 if (playing && !didAutoResume) {
                     didAutoResume = true
                     val saved = UserLibraryStore.getHistoryItem(contentId, currentPlayId)
@@ -296,7 +288,9 @@ fun PlayerScreen(
                 )
             }
             activity?.let { act ->
-                act.requestedOrientation = initialOrientation
+                if (!isTv) {
+                    act.requestedOrientation = initialOrientation
+                }
                 WindowCompat.getInsetsController(act.window, act.window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
             }
@@ -338,6 +332,17 @@ fun PlayerScreen(
                 params.setPreferredAudioLanguages("id", "ind")
             selectedAudioTrack.contains("English", ignoreCase = true) ->
                 params.setPreferredAudioLanguages("en", "eng")
+            else -> params.setPreferredAudioLanguages()
+        }
+        exoPlayer.trackSelectionParameters = params.build()
+    }
+
+    LaunchedEffect(selectedQuality) {
+        val params = exoPlayer.trackSelectionParameters.buildUpon()
+        when (selectedQuality) {
+            "1080p" -> params.setMaxVideoSize(Int.MAX_VALUE, 1080)
+            "720p" -> params.setMaxVideoSize(Int.MAX_VALUE, 720)
+            "480p" -> params.setMaxVideoSize(Int.MAX_VALUE, 480)
             else -> params.clearVideoSizeConstraints()
         }
         exoPlayer.trackSelectionParameters = params.build()
@@ -558,23 +563,25 @@ fun PlayerScreen(
                         modifier = Modifier.size(19.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(Spacing.xs))
-                // Fullscreen Landscape / Portrait toggle icon
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(if (isFullscreen) PrimaryDark else SurfaceDark.copy(alpha = 0.78f))
-                        .border(1.dp, if (isFullscreen) FocusGlowIndigo else OutlineDark, CircleShape)
-                        .clickable { isFullscreen = !isFullscreen },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                        contentDescription = if (isFullscreen) "Keluar Fullscreen" else "Layar Penuh",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
+                if (!isTv) {
+                    Spacer(modifier = Modifier.width(Spacing.xs))
+                    // Fullscreen Landscape / Portrait toggle icon
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(if (isFullscreen) PrimaryDark else SurfaceDark.copy(alpha = 0.78f))
+                            .border(1.dp, if (isFullscreen) FocusGlowIndigo else OutlineDark, CircleShape)
+                            .clickable { isFullscreen = !isFullscreen },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                            contentDescription = if (isFullscreen) "Keluar Fullscreen" else "Layar Penuh",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(Spacing.xs))
                 Text(
@@ -771,16 +778,25 @@ fun PlayerScreen(
 
                         if (activePanelTab == PlayerPanelTab.SERVER) {
                         SettingsSectionTitle("Pilih Server")
-                        availableServers.forEach { server ->
-                            SelectableRowItem(
-                                label = server,
-                                selected = server == selectedServer,
-                                onClick = {
-                                    selectedServer = server
-                                    reloadKey += 1
-                                }
-                            )
-                        }
+                        SelectableRowItem(
+                            label = AUTO_SERVER_LABEL,
+                            selected = true,
+                            onClick = { activePanelTab = null }
+                        )
+                        Text(
+                            text = "Provider memilih server CDN terbaik secara otomatis.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        SelectableRowItem(
+                            label = "Muat Ulang Stream",
+                            selected = false,
+                            onClick = {
+                                reloadKey += 1
+                                activePanelTab = null
+                            }
+                        )
 
                         }
 
@@ -870,7 +886,10 @@ fun PlayerScreen(
                                 OptionChip(
                                     label = q,
                                     selected = q == selectedQuality,
-                                    onClick = { selectedQuality = q }
+                                    onClick = {
+                                        selectedQuality = q
+                                        AppSettingsStore.updateQuality(q)
+                                    }
                                 )
                             }
                         }
@@ -914,7 +933,11 @@ fun PlayerScreen(
                         SelectableRowItem(
                             label = "Skip Intro (${if (skipIntroEnabled) "Aktif" else "Mati"})",
                             selected = skipIntroEnabled,
-                            onClick = { skipIntroEnabled = !skipIntroEnabled }
+                            onClick = {
+                                val next = !skipIntroEnabled
+                                skipIntroEnabled = next
+                                AppSettingsStore.updateSkipIntro(next)
+                            }
                         )
                         }
                     }

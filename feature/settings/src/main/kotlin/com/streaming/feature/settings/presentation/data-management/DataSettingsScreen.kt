@@ -23,6 +23,7 @@ import com.streaming.core.designsystem.theme.OutlineDark
 import com.streaming.core.designsystem.theme.PrimaryDark
 import com.streaming.core.designsystem.theme.Spacing
 import com.streaming.core.designsystem.theme.SurfaceDark
+import com.streaming.core.network.newtv.UserLibraryStore
 import com.streaming.feature.settings.presentation.components.*
 import java.io.File
 import java.util.Locale
@@ -31,10 +32,12 @@ import java.util.Locale
 @Composable
 fun DataSettingsScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
+    LaunchedEffect(Unit) { UserLibraryStore.init(context) }
+    val historyItems by UserLibraryStore.history.collectAsState()
     var cacheBytes by remember { mutableStateOf(computeDirSizeBytes(context.cacheDir)) }
     var showClearCacheDialog by remember { mutableStateOf(false) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
-    var historyClearedLabel by remember { mutableStateOf("Clear") }
+    val historyClearedLabel = if (historyItems.isEmpty()) "Kosong" else "${historyItems.size} item"
 
     val cacheLimitBytes = 512L * 1024L * 1024L
     val cacheProgress = (cacheBytes.toFloat() / cacheLimitBytes.toFloat()).coerceIn(0f, 1f)
@@ -187,7 +190,7 @@ fun DataSettingsScreen(onBack: () -> Unit = {}) {
             confirmButton = {
                 Button(
                     onClick = {
-                        historyClearedLabel = "Cleared"
+                        UserLibraryStore.clearHistory()
                         showClearHistoryDialog = false
                         Toast.makeText(context, "Riwayat lokal dibersihkan", Toast.LENGTH_SHORT).show()
                     },

@@ -58,7 +58,7 @@ fun DiscoverScreen(
 ) {
     val context = LocalContext.current
     val client = remember { NewTvClient() }
-    val initialFeed = remember { NewTvSession.getCachedFeed(NewTvSession.ott, "home") }
+    val initialFeed = remember { NewTvSession.getCachedFeed(NewTvSession.ott, NewTvSession.TAB_ALL) }
 
     var shelves by remember { mutableStateOf<List<NewTvShelf>>(initialFeed?.shelves?.filter { it.ids.isNotEmpty() }.orEmpty()) }
     var posterTemplate by remember { mutableStateOf(initialFeed?.imgCdnV.orEmpty()) }
@@ -69,7 +69,7 @@ fun DiscoverScreen(
     LaunchedEffect(NewTvSession.ott) {
         NewTvSession.init(context)
         val ott = NewTvSession.ott
-        val cached = NewTvSession.getCachedFeed(ott, "home")
+        val cached = NewTvSession.getCachedFeed(ott, NewTvSession.TAB_ALL)
         if (cached != null && cached.shelves.isNotEmpty()) {
             posterTemplate = cached.imgCdnV.orEmpty()
             shelves = cached.shelves.filter { it.ids.isNotEmpty() }
@@ -85,7 +85,7 @@ fun DiscoverScreen(
         }
         loading = true
         errorMessage = null
-        val feed = runCatching { client.fetchMain(ott, "home", activeToken) }.getOrNull()
+        val feed = runCatching { client.fetchMain(ott, NewTvSession.TAB_ALL, activeToken) }.getOrNull()
         if (feed == null || feed.shelves.isEmpty()) {
             errorMessage = "Katalog belum tersedia saat ini."
             shelves = emptyList()

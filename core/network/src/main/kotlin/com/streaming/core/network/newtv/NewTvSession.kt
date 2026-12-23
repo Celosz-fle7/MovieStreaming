@@ -3,6 +3,10 @@ package com.streaming.core.network.newtv
 import android.content.Context
 
 object NewTvSession {
+    const val TAB_ALL = "all"
+    const val TAB_SHOW = "show"
+    const val TAB_MOVIE = "movie"
+
     private const val PREFS = "newtv_session"
     private const val KEY_TOKEN = "usertoken"
     private const val KEY_OTT = "ott"
@@ -52,7 +56,7 @@ object NewTvSession {
         }
 
     var activeHomeTab: String
-        get() = safePrefs()?.getString(KEY_TAB, null) ?: "all"
+        get() = safePrefs()?.getString(KEY_TAB, null) ?: TAB_ALL
         set(value) {
             safePrefs()?.edit()?.putString(KEY_TAB, value)?.apply()
         }
@@ -61,7 +65,7 @@ object NewTvSession {
         feedCache["$ott:$page"] = feed
     }
 
-    fun getCachedFeed(ott: String, page: String = "home"): NewTvMainFeed? =
+    fun getCachedFeed(ott: String, page: String = TAB_ALL): NewTvMainFeed? =
         feedCache["$ott:$page"]
 
     fun hasToken(): Boolean = !token.isNullOrBlank()

@@ -1,13 +1,15 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
+  "versionCode": 7,
+  "versionName": "1.6.0",
   "minimumSupportedVersionCode": 1,
   "mandatory": false,
-  "apkUrl": "",
+  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/download/v1.6.0/app-debug.apk",
   "releaseNotes": [
-    "Initial placeholder release",
-    "Phone and TV shell",
-    "Settings control center skeleton"
+    "Badge Serial & jumlah episode di halaman Detail",
+    "Pemutar mode YouTube portrait (video 16:9 atas + daftar episode/saran di bawah)",
+    "Tombol Fullscreen Landscape & tombol Rasio Layar (Fit/Fill/Zoom) + daftar episode di fullscreen",
+    "Audio & Subtitle default Bahasa Indonesia dengan fallback otomatis via DefaultTrackSelector",
+    "Pengaturan Pemutar tersimpan permanen & otomatis sinkron ke Player"
   ],
   "maintenance": false,
   "maintenanceMessage": ""
