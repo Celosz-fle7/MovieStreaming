@@ -70,7 +70,7 @@ private fun PhoneAppContent() {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showProviders by remember { mutableStateOf(false) }
-    var selectedProvider by remember { mutableStateOf("All Providers") }
+    var activeProviderId by remember { mutableStateOf(NewTvSession.ott) }
     var showExitDialog by remember { mutableStateOf(false) }
     var activeHomeTab by remember { mutableStateOf(NewTvSession.activeHomeTab) }
 
@@ -132,17 +132,24 @@ private fun PhoneAppContent() {
                 navController = navController,
                 modifier = Modifier.padding(padding),
                 selectedHomeTab = activeHomeTab,
+                selectedProviderId = activeProviderId,
                 onOpenDrawer = { scope.launch { drawerState.open() } },
-                onOpenProviders = { showProviders = true }
+                onOpenProviders = {
+                    activeProviderId = NewTvSession.ott
+                    showProviders = true
+                }
             )
         }
     }
 
     if (showProviders) {
         ProviderSheet(
-            selectedProvider = selectedProvider,
+            selectedProviderId = activeProviderId,
             onDismiss = { showProviders = false },
-            onSelectProvider = { selectedProvider = it }
+            onSelectProvider = { providerId ->
+                activeProviderId = providerId
+                NewTvSession.ott = providerId
+            }
         )
     }
 

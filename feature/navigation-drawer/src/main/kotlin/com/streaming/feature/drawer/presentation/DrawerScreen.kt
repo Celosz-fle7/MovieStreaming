@@ -36,6 +36,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,6 +56,7 @@ import com.streaming.core.designsystem.theme.PrimaryContainerDark
 import com.streaming.core.designsystem.theme.PrimaryDark
 import com.streaming.core.designsystem.theme.Spacing
 import com.streaming.core.designsystem.theme.SurfaceDark
+import com.streaming.core.network.newtv.AppSettingsStore
 
 private fun iconFor(id: String): ImageVector = when (id) {
     "home" -> Icons.Rounded.Home
@@ -71,7 +76,18 @@ fun DrawerScreen(
     onNavigate: (String) -> Unit = {},
     onClose: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { AppSettingsStore.init(context) }
+    val appSettings by AppSettingsStore.settings.collectAsState()
     val state = remember { DrawerState() }
+    val profileName = appSettings.profileName.ifBlank { state.activeProfileName }
+    val initials = profileName
+        .split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.take(1).uppercase() }
+        .ifBlank { "P" }
+
     ModalDrawerSheet(
         modifier = Modifier.width(304.dp),
         drawerContainerColor = SurfaceDark
@@ -100,7 +116,7 @@ fun DrawerScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "AP",
+                            text = initials,
                             style = MaterialTheme.typography.titleMedium,
                             color = Color.White,
                             fontWeight = FontWeight.Bold
@@ -108,12 +124,12 @@ fun DrawerScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Alex Pratama",
+                            text = profileName,
                             style = MaterialTheme.typography.titleMedium,
                             color = Color.White
                         )
                         Text(
-                            text = "${state.activeProfileName} · Premium",
+                            text = "StreamingVOD",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.68f)
                         )
@@ -160,7 +176,7 @@ fun DrawerScreen(
             contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            val exploreIds = setOf("home", "discover", "mylist", "downloads", "live")
+            val exploreIds = setOf("home", "discover", "mylist")
             val accountIds = setOf("update", "profile", "settings", "help")
             item(key = "label-explore") {
                 GroupLabel("JELAJAHI")

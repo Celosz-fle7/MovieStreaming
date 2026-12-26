@@ -13,7 +13,11 @@ data class AppSettingsData(
     val subtitleSize: String = "Sedang",
     val aspectMode: String = "Fit",
     val skipIntro: Boolean = true,
-    val themeMode: String = "Dark"
+    val themeMode: String = "Dark",
+    val parentalEnabled: Boolean = false,
+    val parentalPin: String = "",
+    val parentalMaxRating: String = "18+",
+    val profileName: String = "Pengguna"
 )
 
 object AppSettingsStore {
@@ -34,7 +38,11 @@ object AppSettingsStore {
             subtitleSize = p.getString("subtitleSize", "Sedang") ?: "Sedang",
             aspectMode = p.getString("aspectMode", "Fit") ?: "Fit",
             skipIntro = p.getBoolean("skipIntro", true),
-            themeMode = p.getString("themeMode", "Dark") ?: "Dark"
+            themeMode = p.getString("themeMode", "Dark") ?: "Dark",
+            parentalEnabled = p.getBoolean("parentalEnabled", false),
+            parentalPin = p.getString("parentalPin", "") ?: "",
+            parentalMaxRating = p.getString("parentalMaxRating", "18+") ?: "18+",
+            profileName = p.getString("profileName", "Pengguna") ?: "Pengguna"
         )
     }
 
@@ -71,5 +79,26 @@ object AppSettingsStore {
     fun updateThemeMode(value: String) {
         _settings.value = _settings.value.copy(themeMode = value)
         prefs?.edit()?.putString("themeMode", value)?.apply()
+    }
+
+    fun updateParentalEnabled(enabled: Boolean) {
+        _settings.value = _settings.value.copy(parentalEnabled = enabled)
+        prefs?.edit()?.putBoolean("parentalEnabled", enabled)?.apply()
+    }
+
+    fun updateParentalPin(pin: String) {
+        _settings.value = _settings.value.copy(parentalPin = pin)
+        prefs?.edit()?.putString("parentalPin", pin)?.apply()
+    }
+
+    fun updateParentalMaxRating(rating: String) {
+        _settings.value = _settings.value.copy(parentalMaxRating = rating)
+        prefs?.edit()?.putString("parentalMaxRating", rating)?.apply()
+    }
+
+    fun updateProfileName(name: String) {
+        val clean = name.trim().ifBlank { "Pengguna" }
+        _settings.value = _settings.value.copy(profileName = clean)
+        prefs?.edit()?.putString("profileName", clean)?.apply()
     }
 }

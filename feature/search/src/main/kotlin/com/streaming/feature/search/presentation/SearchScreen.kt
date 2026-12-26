@@ -50,7 +50,12 @@ import com.streaming.core.designsystem.theme.SurfaceDark
 import com.streaming.core.network.newtv.NewTvClient
 import com.streaming.core.network.newtv.NewTvSearchItem
 import com.streaming.core.network.newtv.NewTvSession
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 @Composable
 fun SearchScreen(
@@ -59,8 +64,10 @@ fun SearchScreen(
 ) {
     val context = LocalContext.current
     val client = remember { NewTvClient() }
+    val posterCache = remember { mutableMapOf<String, String>() }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<NewTvSearchItem>>(emptyList()) }
+    var posterUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Ketik judul film atau serial untuk mencari.") }
 
@@ -69,6 +76,7 @@ fun SearchScreen(
         val trimmed = query.trim()
         if (trimmed.length < 2) {
             results = emptyList()
+            posterUrls = emptyMap()
             loading = false
             statusMessage = "Ketik minimal 2 karakter untuk mencari."
             return@LaunchedEffect
@@ -76,18 +84,50 @@ fun SearchScreen(
         val activeToken = NewTvSession.token
         if (activeToken.isNullOrBlank()) {
             results = emptyList()
+            posterUrls = emptyMap()
             loading = false
             statusMessage = "Sesi provider belum aktif. Buka tab Home terlebih dahulu."
             return@LaunchedEffect
         }
         loading = true
         delay(350)
+        val ott = NewTvSession.ott
         val response = runCatching {
-            client.search(trimmed, NewTvSession.ott, activeToken)
+            client.search(trimmed, ott, activeToken)
         }.getOrNull()
-        results = response?.items.orEmpty()
-        statusMessage = if (results.isEmpty()) "Tidak ada hasil untuk \"$trimmed\"." else "${results.size} hasil ditemukan"
+        val items = response?.items.orEmpty()
+        results = items
+        statusMessage = if (items.isEmpty()) "Tidak ada hasil untuk \"$trimmed\"." else "${items.size} hasil ditemukan"
         loading = false
+
+        val cachedTemplate = NewTvSession.getCachedFeed(ott, NewTvSession.TAB_ALL)?.imgCdnV.orEmpty()
+        if (cachedTemplate.isNotBlank()) {
+            val mapped = items.associate { it.id to client.posterUrl(cachedTemplate, it.id) }
+            posterCache.putAll(mapped)
+            posterUrls = mapped
+        } else if (items.isNotEmpty()) {
+            val semaphore = Semaphore(6)
+            val resolved = coroutineScope {
+                items.take(12).map { item ->
+                    async {
+                        val existing = posterCache["$ott:${item.id}"]
+                        if (!existing.isNullOrBlank()) {
+                            item.id to existing
+                        } else {
+                            semaphore.withPermit {
+                                val post = runCatching { client.fetchPost(item.id, ott, activeToken) }.getOrNull()
+                                val url = if (post != null && post.posterTemplate.isNotBlank()) {
+                                    client.posterUrl(post.posterTemplate, item.id)
+                                } else ""
+                                if (url.isNotBlank()) posterCache["$ott:${item.id}"] = url
+                                item.id to url
+                            }
+                        }
+                    }
+                }.awaitAll().toMap()
+            }
+            posterUrls = resolved
+        }
     }
 
     Column(
@@ -235,7 +275,7 @@ fun SearchScreen(
                             title = item.title,
                             subtitle = "",
                             badge = null,
-                            imageUrl = "",
+                            imageUrl = posterUrls[item.id].orEmpty(),
                             rating = "",
                             width = 100.dp,
                             height = 150.dp,

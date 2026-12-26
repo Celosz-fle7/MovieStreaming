@@ -16,10 +16,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,20 +24,15 @@ import com.streaming.core.designsystem.theme.Spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProviderSheet(
-    selectedProvider: String = "All Providers",
+    selectedProviderId: String = "nf",
     onDismiss: () -> Unit = {},
     onSelectProvider: (String) -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var selected by remember { mutableStateOf(selectedProvider) }
     val providers = listOf(
-        "All Providers",
-        "Vidio",
-        "Viu",
-        "Netflix",
-        "Prime Video",
-        "Disney+ Hotstar",
-        "Loklok"
+        "nf" to "Netflix",
+        "pv" to "Prime Video",
+        "hs" to "Disney+ Hotstar"
     )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -52,13 +43,12 @@ fun ProviderSheet(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.sm)
         )
-        providers.forEach { provider ->
+        providers.forEach { (id, label) ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        selected = provider
-                        onSelectProvider(provider)
+                        onSelectProvider(id)
                         onDismiss()
                     }
                     .padding(horizontal = Spacing.xl, vertical = 14.dp),
@@ -70,11 +60,11 @@ fun ProviderSheet(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = provider,
+                    text = label,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f).padding(start = Spacing.md)
                 )
-                if (provider == selected) {
+                if (id == selectedProviderId) {
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = "Selected",

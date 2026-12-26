@@ -195,7 +195,7 @@ fun SettingsHomeScreen(
                 SettingsRow(
                     icon = Icons.Filled.HelpOutline,
                     title = "Pusat Bantuan & Kebijakan",
-                    onClick = { onNavigate("help") }
+                    onClick = { onNavigate("help-center") }
                 )
             }
 

@@ -1,14 +1,14 @@
 {
-  "versionCode": 8,
-  "versionName": "1.6.1",
+  "versionCode": 9,
+  "versionName": "1.7.0",
   "mandatory": false,
-  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/download/v1.6.1/app-debug.apk",
+  "apkUrl": "https://github.com/Celosz-fle7/MovieStreaming/releases/download/v1.7.0/app-debug.apk",
   "releaseNotes": [
-    "Perbaikan tab TV Series di PhoneBottomBar agar memuat data Serial dengan benar",
-    "Android TV otomatis membuka Player dalam mode fullscreen landscape tanpa rotasi portrait",
-    "Sinkronisasi cache Catalog & Discover dengan feed Home agar lebih cepat terbuka",
-    "Sinkronisasi kualitas video & Skip Intro di Player ke pengaturan dan ExoPlayer",
-    "Perbaikan tombol Bersihkan Riwayat di Pengaturan Data agar menghapus data aktual"
+    "Pilih Provider di Home Phone terhubung langsung ke katalog aktif",
+    "Menu Discover dan Daftar Saya kini tersedia di sidebar Android TV",
+    "Hasil pencarian kini menampilkan poster konten",
+    "Kontrol Orang Tua (PIN 4 digit & batas usia) dan Pengaturan Provider aktif tersimpan permanen",
+    "Nama profil di Profil & Drawer dapat diubah dan tersimpan lokal"
   ],
   "maintenance": false,
   "maintenanceMessage": ""

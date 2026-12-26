@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -60,13 +59,19 @@ fun HomeScreen(
     onOpenDetail: (String) -> Unit = onOpenContent,
     showHeroBanner: Boolean = false,
     isTv: Boolean = false,
-    selectedTabOverride: String? = null
+    selectedTabOverride: String? = null,
+    selectedProviderOverride: String? = null
 ) {
     val viewModel = remember { HomeViewModel() }
     val state by viewModel.state.collectAsState()
     LaunchedEffect(selectedTabOverride) {
         if (selectedTabOverride != null && selectedTabOverride != state.selectedTabId) {
             viewModel.dispatch(HomeIntent.SelectTab(selectedTabOverride))
+        }
+    }
+    LaunchedEffect(selectedProviderOverride) {
+        if (selectedProviderOverride != null && selectedProviderOverride != state.selectedProviderId) {
+            viewModel.dispatch(HomeIntent.SelectProvider(selectedProviderOverride))
         }
     }
     val sections = state.sectionsByTab[state.selectedTabId].orEmpty()
@@ -139,7 +144,7 @@ fun HomeScreen(
                 }
             } else {
                 // Android Mobile Home (Locked — NO hero banner):
-                // 1) Rounded pill search bar with magnifying glass, filter, and mic
+                // 1) Rounded pill search bar with magnifying glass and provider filter
                 // 2) Provider row (Netflix, Prime Video, Disney+ Hotstar)
                 // 3) Category tabs (All, TV Series, Movie)
                 item(key = "mobile-search-bar") {
@@ -170,18 +175,11 @@ fun HomeScreen(
                         )
                         Icon(
                             imageVector = Icons.Filled.Tune,
-                            contentDescription = "Filter",
+                            contentDescription = "Pilih Provider",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .size(20.dp)
                                 .clickable(onClick = onOpenProviders)
-                        )
-                        Spacer(modifier = Modifier.width(Spacing.sm))
-                        Icon(
-                            imageVector = Icons.Filled.Mic,
-                            contentDescription = "Cari suara",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }

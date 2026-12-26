@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
@@ -43,10 +45,12 @@ import com.streaming.core.designsystem.theme.PrimaryDark
 
 data class TvNavItem(val route: String, val label: String, val icon: ImageVector)
 
-// Locked 6-item TV Sidebar: Home, Search, Update Center, Settings, Profile, Help Center
+// TV Sidebar with Phone parity: Home, Search, Discover, Daftar Saya, Update Center, Settings, Profile, Help Center
 val tvSidebarItems = listOf(
     TvNavItem(TvRoute.HOME, "Home", Icons.Filled.Home),
     TvNavItem(TvRoute.SEARCH, "Search", Icons.Filled.Search),
+    TvNavItem(TvRoute.DISCOVER, "Discover", Icons.Filled.Explore),
+    TvNavItem(TvRoute.MY_LIST, "Daftar Saya", Icons.Filled.Bookmark),
     TvNavItem(TvRoute.UPDATE_CENTER, "Update Center", Icons.Filled.Refresh),
     TvNavItem(TvRoute.SETTINGS, "Settings", Icons.Filled.Settings),
     TvNavItem(TvRoute.PROFILE, "Profile", Icons.Filled.Person),

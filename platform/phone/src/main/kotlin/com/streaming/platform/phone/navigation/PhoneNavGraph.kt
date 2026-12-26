@@ -52,6 +52,7 @@ fun PhoneNavGraph(
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
     selectedHomeTab: String = "all",
+    selectedProviderId: String? = null,
     onOpenProviders: () -> Unit = {}
 ) {
     NavHost(
@@ -68,7 +69,8 @@ fun PhoneNavGraph(
                 onOpenCatalog = { genre -> navController.navigate(PhoneRoute.catalog(genre)) },
                 showHeroBanner = false,
                 isTv = false,
-                selectedTabOverride = selectedHomeTab
+                selectedTabOverride = selectedHomeTab,
+                selectedProviderOverride = selectedProviderId
             )
         }
         composable(PhoneRoute.DISCOVER) {

@@ -10,17 +10,15 @@ data class DrawerState(
     val items: List<DrawerMenuItem> = listOf(
         DrawerMenuItem("home", "Home", "home"),
         DrawerMenuItem("discover", "Discover", "discover"),
-        DrawerMenuItem("mylist", "My List", "mylist"),
-        DrawerMenuItem("downloads", "Downloads", "downloads"),
-        DrawerMenuItem("live", "Live TV", "live-tv"),
-        DrawerMenuItem("update", "Update Center", "update-center", "1"),
+        DrawerMenuItem("mylist", "Daftar Saya", "mylist"),
+        DrawerMenuItem("update", "Update Center", "update-center"),
         DrawerMenuItem("settings", "Settings", "settings"),
         DrawerMenuItem("profile", "Profile", "profile"),
         DrawerMenuItem("help", "Help Center", "help-center")
     ),
-    val activeProfileName: String = "Main Profile",
-    val versionName: String = "1.0.0",
-    val hasUpdate: Boolean = true
+    val activeProfileName: String = "Pengguna",
+    val versionName: String = "1.6.1",
+    val hasUpdate: Boolean = false
 ) : MviState
 
 sealed interface DrawerIntent : MviIntent {

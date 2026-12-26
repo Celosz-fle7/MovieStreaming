@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Layers
@@ -42,9 +43,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +69,7 @@ import com.streaming.core.designsystem.theme.OutlineDark
 import com.streaming.core.designsystem.theme.PrimaryDark
 import com.streaming.core.designsystem.theme.Spacing
 import com.streaming.core.designsystem.theme.SurfaceDark
+import com.streaming.core.network.newtv.AppSettingsStore
 import java.io.File
 
 @Composable
@@ -79,13 +83,15 @@ fun ProfileScreen(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
-    val viewModel = remember { ProfileViewModel() }
-    val state by viewModel.state.collectAsState()
-    val activeProfile = state.profiles.firstOrNull { it.id == state.activeProfileId } ?: state.profiles.firstOrNull()
+    LaunchedEffect(Unit) { AppSettingsStore.init(context) }
+    val appSettings by AppSettingsStore.settings.collectAsState()
+    val profileName = appSettings.profileName.ifBlank { "Pengguna" }
 
     var cacheBytes by remember { mutableStateOf(computeDirSizeBytes(context.cacheDir)) }
     var showClearCacheDialog by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
+    var showRenameDialog by remember { mutableStateOf(false) }
+    var nameDraft by remember(profileName) { mutableStateOf(profileName) }
 
     Column(
         modifier = Modifier
@@ -140,7 +146,7 @@ fun ProfileScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = activeProfile?.name?.take(1)?.uppercase() ?: "S",
+                            text = profileName.take(1).uppercase(),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -149,7 +155,7 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.width(Spacing.md))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = activeProfile?.name ?: "Pengguna",
+                            text = profileName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
@@ -158,6 +164,17 @@ fun ProfileScreen(
                             text = "Kelola akun & profil",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = {
+                        nameDraft = profileName
+                        showRenameDialog = true
+                    }) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = "Ubah nama profil",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                     Icon(
@@ -319,6 +336,44 @@ fun ProfileScreen(
             dismissButton = {
                 OutlinedButton(
                     onClick = { showExitDialog = false },
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text("Batal", color = Color.White)
+                }
+            }
+        )
+    }
+
+    if (showRenameDialog) {
+        AlertDialog(
+            onDismissRequest = { showRenameDialog = false },
+            containerColor = SurfaceDark,
+            title = { Text("Ubah Nama Profil", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                OutlinedTextField(
+                    value = nameDraft,
+                    onValueChange = { nameDraft = it.take(30) },
+                    label = { Text("Nama Profil") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        AppSettingsStore.updateProfileName(nameDraft)
+                        showRenameDialog = false
+                        Toast.makeText(context, "Nama profil disimpan", Toast.LENGTH_SHORT).show()
+                    },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark)
+                ) {
+                    Text("Simpan", color = Color.White)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showRenameDialog = false },
                     shape = RoundedCornerShape(50)
                 ) {
                     Text("Batal", color = Color.White)
